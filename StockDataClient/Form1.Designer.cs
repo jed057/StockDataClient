@@ -1,4 +1,5 @@
-﻿// Form1.Designer.cs (updated layout for better conditionsDGV height and added save/load buttons)
+﻿using Microsoft.Web.WebView2.WinForms;
+
 namespace AStockDataClient
 {
     partial class Form1
@@ -36,11 +37,11 @@ namespace AStockDataClient
             dataGridView = new DataGridView();
             progressBar = new ProgressBar();
             groupBoxConditions = new GroupBox();
+            conditionsDGV = new DataGridView();
             buttonLoadConditions = new Button();
             buttonSaveConditions = new Button();
             buttonDeleteCondition = new Button();
             buttonAddCondition = new Button();
-            conditionsDGV = new DataGridView();
             labelStart = new Label();
             labelEnd = new Label();
             panelConnection = new Panel();
@@ -54,16 +55,43 @@ namespace AStockDataClient
             textBoxPort = new TextBox();
             labelHost = new Label();
             textBoxHost = new TextBox();
+            splitContainer = new SplitContainer();
+            panelTempInput = new Panel();
+            buttonTestLoad = new Button();
+            textBoxTsCode = new TextBox();
+            labelTsCode = new Label();
+            tabControl = new TabControl();
+            tabPageTradingView = new TabPage();
+            webViewTradingView = new WebView2();
+            tabPageTDX = new TabPage();
+            webViewTDX = new WebView2();
+            tabPageTHS = new TabPage();
+            webViewTHS = new WebView2();
+            tabPageWenCai = new TabPage();
+            webViewWenCai = new WebView2();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             groupBoxConditions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).BeginInit();
             panelConnection.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)splitContainer).BeginInit();
+            splitContainer.Panel1.SuspendLayout();
+            splitContainer.Panel2.SuspendLayout();
+            splitContainer.SuspendLayout();
+            panelTempInput.SuspendLayout();
+            tabControl.SuspendLayout();
+            tabPageTradingView.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)webViewTradingView).BeginInit();
+            tabPageTDX.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)webViewTDX).BeginInit();
+            tabPageTHS.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)webViewTHS).BeginInit();
+            tabPageWenCai.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)webViewWenCai).BeginInit();
             SuspendLayout();
             // 
             // buttonTestConnection
             // 
-            buttonTestConnection.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            buttonTestConnection.Location = new Point(1463, 14);
+            buttonTestConnection.Location = new Point(797, 21);
             buttonTestConnection.Name = "buttonTestConnection";
             buttonTestConnection.Size = new Size(105, 26);
             buttonTestConnection.TabIndex = 0;
@@ -87,8 +115,7 @@ namespace AStockDataClient
             // 
             // buttonLoadData
             // 
-            buttonLoadData.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            buttonLoadData.Location = new Point(1473, 60);
+            buttonLoadData.Location = new Point(797, 63);
             buttonLoadData.Name = "buttonLoadData";
             buttonLoadData.Size = new Size(105, 26);
             buttonLoadData.TabIndex = 3;
@@ -98,41 +125,44 @@ namespace AStockDataClient
             // 
             // dataGridView
             // 
-            dataGridView.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             dataGridView.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView.Location = new Point(10, 232);
+            dataGridView.Location = new Point(10, 270);
             dataGridView.Name = "dataGridView";
             dataGridView.RowHeadersWidth = 62;
-            dataGridView.Size = new Size(1571, 384);
+            dataGridView.Size = new Size(892, 561);
             dataGridView.TabIndex = 4;
             // 
             // progressBar
             // 
             progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            progressBar.Location = new Point(10, 622);
+            progressBar.Location = new Point(0, 837);
             progressBar.Name = "progressBar";
-            progressBar.Size = new Size(1571, 10);
+            progressBar.Size = new Size(1079, 10);
             progressBar.TabIndex = 5;
             progressBar.Visible = false;
             // 
             // groupBoxConditions
             // 
-            groupBoxConditions.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            groupBoxConditions.Controls.Add(buttonLoadConditions);
-            groupBoxConditions.Controls.Add(buttonSaveConditions);
-            groupBoxConditions.Controls.Add(buttonDeleteCondition);
-            groupBoxConditions.Controls.Add(buttonAddCondition);
             groupBoxConditions.Controls.Add(conditionsDGV);
             groupBoxConditions.Location = new Point(10, 92);
             groupBoxConditions.Name = "groupBoxConditions";
-            groupBoxConditions.Size = new Size(1571, 134);
+            groupBoxConditions.Size = new Size(704, 134);
             groupBoxConditions.TabIndex = 6;
             groupBoxConditions.TabStop = false;
             groupBoxConditions.Text = "Conditions";
             // 
+            // conditionsDGV
+            // 
+            conditionsDGV.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            conditionsDGV.Location = new Point(5, 22);
+            conditionsDGV.Name = "conditionsDGV";
+            conditionsDGV.RowHeadersWidth = 62;
+            conditionsDGV.Size = new Size(707, 106);
+            conditionsDGV.TabIndex = 0;
+            // 
             // buttonLoadConditions
             // 
-            buttonLoadConditions.Location = new Point(870, 90);
+            buttonLoadConditions.Location = new Point(814, 182);
             buttonLoadConditions.Name = "buttonLoadConditions";
             buttonLoadConditions.Size = new Size(88, 26);
             buttonLoadConditions.TabIndex = 4;
@@ -142,7 +172,7 @@ namespace AStockDataClient
             // 
             // buttonSaveConditions
             // 
-            buttonSaveConditions.Location = new Point(776, 90);
+            buttonSaveConditions.Location = new Point(720, 182);
             buttonSaveConditions.Name = "buttonSaveConditions";
             buttonSaveConditions.Size = new Size(88, 26);
             buttonSaveConditions.TabIndex = 3;
@@ -152,7 +182,7 @@ namespace AStockDataClient
             // 
             // buttonDeleteCondition
             // 
-            buttonDeleteCondition.Location = new Point(870, 35);
+            buttonDeleteCondition.Location = new Point(814, 127);
             buttonDeleteCondition.Name = "buttonDeleteCondition";
             buttonDeleteCondition.Size = new Size(88, 26);
             buttonDeleteCondition.TabIndex = 2;
@@ -162,22 +192,13 @@ namespace AStockDataClient
             // 
             // buttonAddCondition
             // 
-            buttonAddCondition.Location = new Point(776, 35);
+            buttonAddCondition.Location = new Point(720, 127);
             buttonAddCondition.Name = "buttonAddCondition";
             buttonAddCondition.Size = new Size(88, 26);
             buttonAddCondition.TabIndex = 1;
             buttonAddCondition.Text = "Add Condition";
             buttonAddCondition.UseVisualStyleBackColor = true;
             buttonAddCondition.Click += buttonAddCondition_Click;
-            // 
-            // conditionsDGV
-            // 
-            conditionsDGV.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            conditionsDGV.Location = new Point(5, 22);
-            conditionsDGV.Name = "conditionsDGV";
-            conditionsDGV.RowHeadersWidth = 62;
-            conditionsDGV.Size = new Size(765, 106);
-            conditionsDGV.TabIndex = 0;
             // 
             // labelStart
             // 
@@ -199,7 +220,6 @@ namespace AStockDataClient
             // 
             // panelConnection
             // 
-            panelConnection.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             panelConnection.Controls.Add(labelDatabase);
             panelConnection.Controls.Add(textBoxDatabase);
             panelConnection.Controls.Add(labelPassword);
@@ -210,10 +230,9 @@ namespace AStockDataClient
             panelConnection.Controls.Add(textBoxPort);
             panelConnection.Controls.Add(labelHost);
             panelConnection.Controls.Add(textBoxHost);
-            panelConnection.Controls.Add(buttonTestConnection);
             panelConnection.Location = new Point(10, 10);
             panelConnection.Name = "panelConnection";
-            panelConnection.Size = new Size(1571, 47);
+            panelConnection.Size = new Size(704, 47);
             panelConnection.TabIndex = 9;
             // 
             // labelDatabase
@@ -302,58 +321,251 @@ namespace AStockDataClient
             textBoxHost.TabIndex = 3;
             textBoxHost.Text = "localhost";
             // 
+            // splitContainer
+            // 
+            splitContainer.Dock = DockStyle.Fill;
+            splitContainer.Location = new Point(0, 0);
+            splitContainer.Name = "splitContainer";
+            // 
+            // splitContainer.Panel1
+            // 
+            splitContainer.Panel1.Controls.Add(buttonLoadConditions);
+            splitContainer.Panel1.Controls.Add(panelTempInput);
+            splitContainer.Panel1.Controls.Add(buttonSaveConditions);
+            splitContainer.Panel1.Controls.Add(buttonDeleteCondition);
+            splitContainer.Panel1.Controls.Add(dataGridView);
+            splitContainer.Panel1.Controls.Add(buttonAddCondition);
+            splitContainer.Panel1.Controls.Add(groupBoxConditions);
+            splitContainer.Panel1.Controls.Add(labelEnd);
+            splitContainer.Panel1.Controls.Add(labelStart);
+            splitContainer.Panel1.Controls.Add(buttonLoadData);
+            splitContainer.Panel1.Controls.Add(dateTimePickerEnd);
+            splitContainer.Panel1.Controls.Add(dateTimePickerStart);
+            splitContainer.Panel1.Controls.Add(progressBar);
+            splitContainer.Panel1.Controls.Add(panelConnection);
+            splitContainer.Panel1.Controls.Add(buttonTestConnection);
+            // 
+            // splitContainer.Panel2
+            // 
+            splitContainer.Panel2.Controls.Add(tabControl);
+            splitContainer.Size = new Size(2328, 847);
+            splitContainer.SplitterDistance = 1082;
+            splitContainer.TabIndex = 10;
+            // 
+            // panelTempInput
+            // 
+            panelTempInput.Controls.Add(buttonTestLoad);
+            panelTempInput.Controls.Add(textBoxTsCode);
+            panelTempInput.Controls.Add(labelTsCode);
+            panelTempInput.Location = new Point(10, 232);
+            panelTempInput.Name = "panelTempInput";
+            panelTempInput.Size = new Size(427, 40);
+            panelTempInput.TabIndex = 10;
+            // 
+            // buttonTestLoad
+            // 
+            buttonTestLoad.Location = new Point(195, 9);
+            buttonTestLoad.Name = "buttonTestLoad";
+            buttonTestLoad.Size = new Size(88, 26);
+            buttonTestLoad.TabIndex = 2;
+            buttonTestLoad.Text = "Test Load";
+            buttonTestLoad.UseVisualStyleBackColor = true;
+            buttonTestLoad.Click += buttonTestLoad_Click;
+            // 
+            // textBoxTsCode
+            // 
+            textBoxTsCode.Location = new Point(89, 9);
+            textBoxTsCode.Name = "textBoxTsCode";
+            textBoxTsCode.Size = new Size(100, 23);
+            textBoxTsCode.TabIndex = 1;
+            // 
+            // labelTsCode
+            // 
+            labelTsCode.AutoSize = true;
+            labelTsCode.Location = new Point(10, 12);
+            labelTsCode.Name = "labelTsCode";
+            labelTsCode.Size = new Size(78, 17);
+            labelTsCode.TabIndex = 0;
+            labelTsCode.Text = "Stock Code:";
+            // 
+            // tabControl
+            // 
+            tabControl.Controls.Add(tabPageTradingView);
+            tabControl.Controls.Add(tabPageTDX);
+            tabControl.Controls.Add(tabPageTHS);
+            tabControl.Controls.Add(tabPageWenCai);
+            tabControl.Dock = DockStyle.Fill;
+            tabControl.Location = new Point(0, 0);
+            tabControl.Name = "tabControl";
+            tabControl.SelectedIndex = 0;
+            tabControl.Size = new Size(1242, 847);
+            tabControl.TabIndex = 0;
+            // 
+            // tabPageTradingView
+            // 
+            tabPageTradingView.Controls.Add(webViewTradingView);
+            tabPageTradingView.Location = new Point(4, 26);
+            tabPageTradingView.Name = "tabPageTradingView";
+            tabPageTradingView.Padding = new Padding(3);
+            tabPageTradingView.Size = new Size(1234, 817);
+            tabPageTradingView.TabIndex = 0;
+            tabPageTradingView.Text = "TradingView";
+            tabPageTradingView.UseVisualStyleBackColor = true;
+            // 
+            // webViewTradingView
+            // 
+            webViewTradingView.AllowExternalDrop = true;
+            webViewTradingView.CreationProperties = null;
+            webViewTradingView.DefaultBackgroundColor = Color.White;
+            webViewTradingView.Dock = DockStyle.Fill;
+            webViewTradingView.Location = new Point(3, 3);
+            webViewTradingView.Name = "webViewTradingView";
+            webViewTradingView.Size = new Size(1228, 811);
+            webViewTradingView.TabIndex = 0;
+            webViewTradingView.ZoomFactor = 1D;
+            // 
+            // tabPageTDX
+            // 
+            tabPageTDX.Controls.Add(webViewTDX);
+            tabPageTDX.Location = new Point(4, 26);
+            tabPageTDX.Name = "tabPageTDX";
+            tabPageTDX.Padding = new Padding(3);
+            tabPageTDX.Size = new Size(1234, 817);
+            tabPageTDX.TabIndex = 1;
+            tabPageTDX.Text = "TDX";
+            tabPageTDX.UseVisualStyleBackColor = true;
+            // 
+            // webViewTDX
+            // 
+            webViewTDX.AllowExternalDrop = true;
+            webViewTDX.CreationProperties = null;
+            webViewTDX.DefaultBackgroundColor = Color.White;
+            webViewTDX.Dock = DockStyle.Fill;
+            webViewTDX.Location = new Point(3, 3);
+            webViewTDX.Name = "webViewTDX";
+            webViewTDX.Size = new Size(1228, 811);
+            webViewTDX.TabIndex = 0;
+            webViewTDX.ZoomFactor = 1D;
+            // 
+            // tabPageTHS
+            // 
+            tabPageTHS.Controls.Add(webViewTHS);
+            tabPageTHS.Location = new Point(4, 26);
+            tabPageTHS.Name = "tabPageTHS";
+            tabPageTHS.Padding = new Padding(3);
+            tabPageTHS.Size = new Size(1234, 817);
+            tabPageTHS.TabIndex = 2;
+            tabPageTHS.Text = "THS F10";
+            tabPageTHS.UseVisualStyleBackColor = true;
+            // 
+            // webViewTHS
+            // 
+            webViewTHS.AllowExternalDrop = true;
+            webViewTHS.CreationProperties = null;
+            webViewTHS.DefaultBackgroundColor = Color.White;
+            webViewTHS.Dock = DockStyle.Fill;
+            webViewTHS.Location = new Point(3, 3);
+            webViewTHS.Name = "webViewTHS";
+            webViewTHS.Size = new Size(1228, 811);
+            webViewTHS.TabIndex = 0;
+            webViewTHS.ZoomFactor = 1D;
+            // 
+            // tabPageWenCai
+            // 
+            tabPageWenCai.Controls.Add(webViewWenCai);
+            tabPageWenCai.Location = new Point(4, 26);
+            tabPageWenCai.Name = "tabPageWenCai";
+            tabPageWenCai.Padding = new Padding(3);
+            tabPageWenCai.Size = new Size(1234, 817);
+            tabPageWenCai.TabIndex = 2;
+            tabPageWenCai.Text = "WenCai";
+            tabPageWenCai.UseVisualStyleBackColor = true;
+            // 
+            // webViewTHS
+            // 
+            webViewWenCai.AllowExternalDrop = true;
+            webViewWenCai.CreationProperties = null;
+            webViewWenCai.DefaultBackgroundColor = Color.White;
+            webViewWenCai.Dock = DockStyle.Fill;
+            webViewWenCai.Location = new Point(3, 3);
+            webViewWenCai.Name = "webViewWenCai";
+            webViewWenCai.Size = new Size(1228, 811);
+            webViewWenCai.TabIndex = 0;
+            webViewWenCai.ZoomFactor = 1D;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1592, 642);
-            Controls.Add(panelConnection);
-            Controls.Add(labelEnd);
-            Controls.Add(labelStart);
-            Controls.Add(groupBoxConditions);
-            Controls.Add(progressBar);
-            Controls.Add(dataGridView);
-            Controls.Add(buttonLoadData);
-            Controls.Add(dateTimePickerEnd);
-            Controls.Add(dateTimePickerStart);
+            ClientSize = new Size(2328, 847);
+            Controls.Add(splitContainer);
             Name = "Form1";
             Text = "A Stock Data Client";
+            Load += Form1_Load;
             ((System.ComponentModel.ISupportInitialize)dataGridView).EndInit();
             groupBoxConditions.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).EndInit();
             panelConnection.ResumeLayout(false);
             panelConnection.PerformLayout();
+            splitContainer.Panel1.ResumeLayout(false);
+            splitContainer.Panel1.PerformLayout();
+            splitContainer.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)splitContainer).EndInit();
+            splitContainer.ResumeLayout(false);
+            panelTempInput.ResumeLayout(false);
+            panelTempInput.PerformLayout();
+            tabControl.ResumeLayout(false);
+            tabPageTradingView.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)webViewTradingView).EndInit();
+            tabPageTDX.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)webViewTDX).EndInit();
+            tabPageTHS.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)webViewTHS).EndInit();
+            tabPageWenCai.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)webViewWenCai).EndInit();
             ResumeLayout(false);
-            PerformLayout();
-
         }
 
         #endregion
 
-        private System.Windows.Forms.Button buttonTestConnection;
-        private System.Windows.Forms.DateTimePicker dateTimePickerStart;
-        private System.Windows.Forms.DateTimePicker dateTimePickerEnd;
-        private System.Windows.Forms.Button buttonLoadData;
-        private System.Windows.Forms.DataGridView dataGridView;
-        private System.Windows.Forms.ProgressBar progressBar;
-        private System.Windows.Forms.GroupBox groupBoxConditions;
-        private System.Windows.Forms.DataGridView conditionsDGV;
-        private System.Windows.Forms.Button buttonAddCondition;
-        private System.Windows.Forms.Button buttonDeleteCondition;
-        private System.Windows.Forms.Label labelStart;
-        private System.Windows.Forms.Label labelEnd;
-        private System.Windows.Forms.Panel panelConnection;
-        private System.Windows.Forms.Label labelHost;
-        private System.Windows.Forms.TextBox textBoxHost;
-        private System.Windows.Forms.Label labelPort;
-        private System.Windows.Forms.TextBox textBoxPort;
-        private System.Windows.Forms.Label labelUser;
-        private System.Windows.Forms.TextBox textBoxUser;
-        private System.Windows.Forms.Label labelPassword;
-        private System.Windows.Forms.TextBox textBoxPassword;
-        private System.Windows.Forms.Label labelDatabase;
-        private System.Windows.Forms.TextBox textBoxDatabase;
-        private System.Windows.Forms.Button buttonSaveConditions;
-        private System.Windows.Forms.Button buttonLoadConditions;
+        private Button buttonTestConnection;
+        private DateTimePicker dateTimePickerStart;
+        private DateTimePicker dateTimePickerEnd;
+        private Button buttonLoadData;
+        private DataGridView dataGridView;
+        private ProgressBar progressBar;
+        private GroupBox groupBoxConditions;
+        private DataGridView conditionsDGV;
+        private Button buttonAddCondition;
+        private Button buttonDeleteCondition;
+        private Label labelStart;
+        private Label labelEnd;
+        private Panel panelConnection;
+        private Label labelHost;
+        private TextBox textBoxHost;
+        private Label labelPort;
+        private TextBox textBoxPort;
+        private Label labelUser;
+        private TextBox textBoxUser;
+        private Label labelPassword;
+        private TextBox textBoxPassword;
+        private Label labelDatabase;
+        private TextBox textBoxDatabase;
+        private Button buttonSaveConditions;
+        private Button buttonLoadConditions;
+        private SplitContainer splitContainer;
+        private Panel panelTempInput;
+        private Label labelTsCode;
+        private TextBox textBoxTsCode;
+        private Button buttonTestLoad;
+        private TabControl tabControl;
+        private TabPage tabPageTradingView;
+        private WebView2 webViewTradingView;
+        private TabPage tabPageTDX;
+        private WebView2 webViewTDX;
+        private TabPage tabPageTHS;
+        private WebView2 webViewTHS;
+        private TabPage tabPageWenCai;
+        private WebView2 webViewWenCai;
     }
 }
