@@ -20,11 +20,11 @@ namespace AStockDataClient
     {
         private BackgroundWorker backgroundWorker;
         private string connectionString;
-        private string lastTsCode; // 存储最后选择的股票代码
-        private CoreWebView2Environment sharedEnvironment; // 单一共享环境
-        private readonly object webViewLock = new object(); // 同步锁
+        private string lastTsCode; // Store the last selected stock code
+        private CoreWebView2Environment sharedEnvironment; // Single shared environment
+        private readonly object webViewLock = new object(); // Synchronization lock
 
-        // 表别名
+        // Table aliases
         private Dictionary<string, string> tableAliases = new Dictionary<string, string>
         {
             { "daily_key_tech_factors", "t1" },
@@ -34,7 +34,7 @@ namespace AStockDataClient
             { "daily_foreign_holdings", "t5" }
         };
 
-        // 字段类型：别名 -> 字段 -> 类型 ("numeric", "int", "varchar")
+        // Field types: alias -> field -> type ("numeric", "int", "varchar")
         private Dictionary<string, Dictionary<string, string>> fieldTypes = new Dictionary<string, Dictionary<string, string>>
         {
             {
@@ -81,29 +81,30 @@ namespace AStockDataClient
             }
         };
 
-        // 表名列表用于下拉框
+        // Table name list for dropdown
         private List<string> tableNames = new List<string>
         {
             "daily_key_tech_factors", "daily_finances", "daily_fundamentals",
             "daily_hfq_kline_data", "daily_foreign_holdings"
         };
 
-        // 网站 URL 模板
+        // Website URL templates
         private Dictionary<string, string> siteTemplates = new Dictionary<string, string>
         {
             { "TradingView", "https://cn.tradingview.com/chart/VSnIcA0a/?symbol={0}" },
             { "TDX", "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0" },
             { "THS F10", "https://basic.10jqka.com.cn/{0}/" },
-            { "WenCai","https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}"},
-            { "SaoLei","https://www.iwencai.com/unifiedwap/result?ts=1&f=1&qs=ops_ths_data&tid=stockpick&w={0}%E6%89%AB%E9%9B%B7"} };
+            { "WenCai", "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}" },
+            { "SaoLei", "https://www.iwencai.com/unifiedwap/result?ts=1&f=1&qs=ops_ths_data&tid=stockpick&w={0}%E6%89%AB%E9%9B%B7" }
+        };
 
-        // 代理设置
-        private const string ProxyAddress = "http://127.0.0.1:7890"; // 替换为你的实际代理地址
-        // 如果需要代理认证，取消注释并设置
+        // Proxy settings
+        private const string ProxyAddress = "http://127.0.0.1:7890"; // Replace with your actual proxy address
+        // If proxy authentication is needed, uncomment and set
         // private const string ProxyUsername = "your_username";
         // private const string ProxyPassword = "your_password";
 
-        // 条件序列化类
+        // Condition serialization class
         public class Condition
         {
             public string Logic { get; set; } = "";
@@ -121,18 +122,18 @@ namespace AStockDataClient
             backgroundWorker.RunWorkerCompleted += BackgroundWorker_RunWorkerCompleted;
             this.WindowState = FormWindowState.Maximized;
 
-            // DataGridView 设置
+            // DataGridView settings
             dataGridView.RowHeadersVisible = false;
             dataGridView.ReadOnly = true;
             dataGridView.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dataGridView.AllowUserToAddRows = false;
             dataGridView.SelectionChanged += DataGridView_SelectionChanged;
 
-            // Conditions DGV 设置
+            // Conditions DGV settings
             var logicCol = new DataGridViewComboBoxColumn
             {
                 Name = "Logic",
-                HeaderText = "逻辑运算符",
+                HeaderText = "Logical Operator",
                 DataSource = new string[] { "", "AND", "OR" },
                 FlatStyle = FlatStyle.Flat,
                 Width = 100
@@ -140,7 +141,7 @@ namespace AStockDataClient
             var tableCol = new DataGridViewComboBoxColumn
             {
                 Name = "Table",
-                HeaderText = "表",
+                HeaderText = "Table",
                 DataSource = tableNames,
                 FlatStyle = FlatStyle.Flat,
                 Width = 200
@@ -148,14 +149,14 @@ namespace AStockDataClient
             var fieldCol = new DataGridViewComboBoxColumn
             {
                 Name = "Field",
-                HeaderText = "字段",
+                HeaderText = "Field",
                 FlatStyle = FlatStyle.Flat,
                 Width = 200
             };
             var opCol = new DataGridViewComboBoxColumn
             {
                 Name = "Op",
-                HeaderText = "运算符",
+                HeaderText = "Operator",
                 DataSource = new string[] { ">", "<", ">=", "<=", "=", "LIKE" },
                 FlatStyle = FlatStyle.Flat,
                 Width = 100
@@ -163,7 +164,7 @@ namespace AStockDataClient
             var valueCol = new DataGridViewTextBoxColumn
             {
                 Name = "Value",
-                HeaderText = "值",
+                HeaderText = "Value",
                 Width = 150
             };
 
@@ -177,76 +178,76 @@ namespace AStockDataClient
             conditionsDGV.CellValueChanged += ConditionsDGV_CellValueChanged;
             conditionsDGV.AllowUserToAddRows = false;
 
-            // 默认日期
+            // Default dates
             dateTimePickerStart.Value = new DateTime(2025, 9, 8);
             dateTimePickerEnd.Value = new DateTime(2025, 9, 8);
 
-            // 格式化日期选择器
+            // Format date pickers
             dateTimePickerStart.Format = DateTimePickerFormat.Custom;
             dateTimePickerStart.CustomFormat = "yyyy-MM-dd";
             dateTimePickerEnd.Format = DateTimePickerFormat.Custom;
             dateTimePickerEnd.CustomFormat = "yyyy-MM-dd";
 
-            // TabControl 事件
+            // TabControl event
             tabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
         }
 
         private async void Form1_Load(object sender, EventArgs e)
         {
-            // 检查 WebView2 Runtime 是否可用
+            // Check if WebView2 Runtime is available
             try
             {
                 string webView2Version = CoreWebView2Environment.GetAvailableBrowserVersionString();
                 if (string.IsNullOrEmpty(webView2Version))
                 {
-                    MessageBox.Show("未检测到 Microsoft Edge WebView2 Runtime。请从 https://developer.microsoft.com/en-us/microsoft-edge/webview2/ 安装。网页将使用默认浏览器打开。", "WebView2 Runtime 缺失", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Microsoft Edge WebView2 Runtime not detected. Please install it from https://developer.microsoft.com/en-us/microsoft-edge/webview2/. Pages will open in the default browser.", "WebView2 Runtime Missing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
-                    Console.WriteLine($"WebView2 Runtime 版本: {webView2Version}");
-                    // 创建单一共享环境（不设置代理）
+                    Console.WriteLine($"WebView2 Runtime version: {webView2Version}");
+                    // Create a single shared environment (no proxy set)
                     sharedEnvironment = await CoreWebView2Environment.CreateAsync();
-                    Console.WriteLine("共享 WebView2 环境创建成功");
+                    Console.WriteLine("Shared WebView2 environment created successfully");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"检查 WebView2 Runtime 失败：{ex.Message}。网页将使用默认浏览器打开。", "初始化错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                Console.WriteLine($"检查 WebView2 Runtime 异常: {ex}");
+                MessageBox.Show($"Failed to check WebView2 Runtime: {ex.Message}. Pages will open in the default browser.", "Initialization Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Console.WriteLine($"WebView2 Runtime check exception: {ex}");
             }
         }
 
         private async Task InitializeWebView2(WebView2 webView, bool useProxy)
         {
-            //lock (webViewLock) // 同步锁避免并发初始化
+            //lock (webViewLock) // Synchronization lock to avoid concurrent initialization
             {
                 try
                 {
                     if (webView.CoreWebView2 == null)
                     {
-                        Console.WriteLine($"初始化 WebView2 ({webView.Name}), 使用代理: {useProxy}");
-                        // 确保控件已加载到窗体
+                        Console.WriteLine($"Initializing WebView2 ({webView.Name}), using proxy: {useProxy}");
+                        // Ensure the control is loaded to the form
                         if (!webView.IsHandleCreated)
                         {
                             webView.CreateControl();
-                            Console.WriteLine($"为 {webView.Name} 创建控件句柄");
+                            Console.WriteLine($"Created control handle for {webView.Name}");
                         }
 
                         await webView.EnsureCoreWebView2Async(sharedEnvironment);
-                        Console.WriteLine($"WebView2 ({webView.Name}) 初始化成功");
+                        Console.WriteLine($"WebView2 ({webView.Name}) initialized successfully");
 
-                        // 清理缓存
+                        // Clear cache
                         //await webView.CoreWebView2.Profile.ClearBrowsingDataAsync();
-                        //Console.WriteLine($"WebView2 ({webView.Name}) 缓存已清理");
+                        //Console.WriteLine($"WebView2 ({webView.Name}) cache cleared");
 
-                        // 设置 UserAgent
+                        // Set UserAgent
                         webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0";
                         webView.CoreWebView2.Settings.IsScriptEnabled = true;
                         webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
-                        //webView.CoreWebView2.NavigationTimeout = 120000; // 设置 120 秒超时
-                        Console.WriteLine($"为 {webView.Name} 设置导航超时 120 秒");
+                        //webView.CoreWebView2.NavigationTimeout = 120000; // Set 120-second timeout
+                        Console.WriteLine($"Set navigation timeout for {webView.Name} to 120 seconds");
 
-                        // 动态代理设置
+                        // Dynamic proxy settings
                         if (useProxy && webView == webViewTradingView)
                         {
                             webView.CoreWebView2.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
@@ -254,44 +255,44 @@ namespace AStockDataClient
                             {
                                 if (args.Request.Uri.Contains("tradingview.com"))
                                 {
-                                    // 代理通过环境变量设置，避免请求头问题
+                                    // Set proxy via environment variables to avoid request header issues
                                     Environment.SetEnvironmentVariable("HTTP_PROXY", ProxyAddress);
                                     Environment.SetEnvironmentVariable("HTTPS_PROXY", ProxyAddress);
-                                    Console.WriteLine($"为 {args.Request.Uri} 设置代理环境变量: {ProxyAddress}");
-                                    // 如果需要代理认证，取消注释
+                                    Console.WriteLine($"Set proxy environment variable for {args.Request.Uri}: {ProxyAddress}");
+                                    // If proxy authentication is needed, uncomment
                                     /*
                                     string auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{ProxyUsername}:{ProxyPassword}"));
                                     args.Request.Headers.SetHeader("Proxy-Authorization", $"Basic {auth}");
-                                    Console.WriteLine($"为 {args.Request.Uri} 设置代理认证");
+                                    Console.WriteLine($"Set proxy authentication for {args.Request.Uri}");
                                     */
                                 }
                             };
                         }
 
-                        // 导航事件
+                        // Navigation events
                         /*webView.CoreWebView2.NavigationStarting += (s, args) =>
                         {
-                            Console.WriteLine($"导航开始 ({webView.Name}): {args.Uri}");
+                            Console.WriteLine($"Navigation started ({webView.Name}): {args.Uri}");
                         };
                         webView.CoreWebView2.NavigationCompleted += (s, args) =>
                         {
-                            Console.WriteLine($"导航完成 ({webView.Name}): 成功={args.IsSuccess}, 错误={args.WebErrorStatus}, URL={webView.Source}");
+                            Console.WriteLine($"Navigation completed ({webView.Name}): Success={args.IsSuccess}, Error={args.WebErrorStatus}, URL={webView.Source}");
                             if (!args.IsSuccess)
                             {
-                                MessageBox.Show($"页面加载失败 ({webView.Name})：{args.WebErrorStatus}", "加载错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                MessageBox.Show($"Page load failed ({webView.Name}): {args.WebErrorStatus}", "Load Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                             }
-                            // 强制重绘
+                            // Force redraw
                             webView.Invalidate();
                         };*/
 
-                        // 启用开发者工具（调试用）
+                        // Enable developer tools (for debugging)
                         // webView.CoreWebView2.OpenDevToolsWindow();
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"初始化 WebView2 ({webView.Name}) 失败：{ex.Message}。相关页面将使用默认浏览器打开。", "初始化错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    Console.WriteLine($"WebView2 ({webView.Name}) 初始化异常: {ex}");
+                    MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}. Related pages will open in the default browser.", "Initialization Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Console.WriteLine($"WebView2 ({webView.Name}) initialization exception: {ex}");
                     throw;
                 }
             }
@@ -335,8 +336,8 @@ namespace AStockDataClient
         {
             SaveFileDialog saveDialog = new SaveFileDialog
             {
-                Filter = "JSON 文件 (*.json)|*.json",
-                Title = "保存条件"
+                Filter = "JSON Files (*.json)|*.json",
+                Title = "Save Conditions"
             };
 
             if (saveDialog.ShowDialog() == DialogResult.OK)
@@ -359,7 +360,7 @@ namespace AStockDataClient
 
                 string json = JsonSerializer.Serialize(conditions, new JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(saveDialog.FileName, json);
-                MessageBox.Show("条件保存成功！", "保存", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Conditions saved successfully!", "Save", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -367,8 +368,8 @@ namespace AStockDataClient
         {
             OpenFileDialog openDialog = new OpenFileDialog
             {
-                Filter = "JSON 文件 (*.json)|*.json",
-                Title = "加载条件"
+                Filter = "JSON Files (*.json)|*.json",
+                Title = "Load Conditions"
             };
 
             if (openDialog.ShowDialog() == DialogResult.OK)
@@ -398,11 +399,11 @@ namespace AStockDataClient
                             }
                         }
                     }
-                    MessageBox.Show("条件加载成功！", "加载", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Conditions loaded successfully!", "Load", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"加载失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Load failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -414,7 +415,7 @@ namespace AStockDataClient
                 string connStr = BuildConnectionString();
                 using var conn = new NpgsqlConnection(connStr);
                 conn.Open();
-                MessageBox.Show("连接成功！", "测试", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Connection successful!", "Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 using var cmd = new NpgsqlCommand("SELECT MAX(trade_date) FROM daily_key_tech_factors", conn);
                 var maxDateObj = cmd.ExecuteScalar();
@@ -427,12 +428,18 @@ namespace AStockDataClient
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"连接失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Connection failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         private void buttonLoadData_Click(object sender, EventArgs e)
         {
+            if (conditionsDGV.Rows.Count == 0)
+            {
+                MessageBox.Show("No conditions added!", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (backgroundWorker.IsBusy) return;
 
             progressBar.Style = ProgressBarStyle.Marquee;
@@ -448,7 +455,7 @@ namespace AStockDataClient
             string tsCode = textBoxTsCode.Text.Trim();
             if (string.IsNullOrEmpty(tsCode))
             {
-                MessageBox.Show("请输入股票代码。", "输入错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter a stock code.", "Input Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -490,7 +497,7 @@ namespace AStockDataClient
 
                 string where = @" WHERE t1.trade_date BETWEEN @start_date AND @end_date
                     AND t3.trade_date = t1.trade_date AND t2.trade_date = t1.trade_date AND t4.trade_date = t1.trade_date AND t5.trade_date = t1.trade_date
-                    AND t1.ma250 IS NOT NULL AND t1.ma250::TEXT != 'NaN'";
+                    AND t2.name NOT LIKE '%ST%' AND t1.ma250 IS NOT NULL AND t1.ma250::TEXT != 'NaN'";
 
                 var parameters = new List<NpgsqlParameter>
                 {
@@ -558,9 +565,110 @@ namespace AStockDataClient
                 conn.Open();
                 using var cmd = new NpgsqlCommand(sql, conn);
                 cmd.Parameters.AddRange(parameters.ToArray());
-                using var adapter = new NpgsqlDataAdapter(cmd);
+
+                using var reader = cmd.ExecuteReader();
+
                 var dt = new DataTable();
-                adapter.Fill(dt);
+                // Define DataTable columns
+                dt.Columns.Add("ts_code", typeof(string));
+                dt.Columns.Add("name", typeof(string));
+                dt.Columns.Add("trade_date", typeof(DateTime));
+                dt.Columns.Add("glue6_pct", typeof(decimal));
+                dt.Columns.Add("turnover_per_volatility_90", typeof(decimal));
+                dt.Columns.Add("ma250", typeof(decimal));
+                dt.Columns.Add("limit_up_days", typeof(int));
+                dt.Columns.Add("pe_ttm", typeof(decimal));
+                dt.Columns.Add("industry_detail", typeof(string));
+                dt.Columns.Add("listed_days", typeof(int));
+                dt.Columns.Add("poc", typeof(decimal));
+                dt.Columns.Add("vwap", typeof(decimal));
+                dt.Columns.Add("close", typeof(decimal));
+                dt.Columns.Add("add_count", typeof(int));
+                dt.Columns.Add("minus_count", typeof(int));
+
+                // Manually populate DataTable, handling NaN
+                while (reader.Read())
+                {
+                    var row = dt.NewRow();
+                    row["ts_code"] = reader.IsDBNull(0) ? DBNull.Value : reader.GetString(0);
+                    row["name"] = reader.IsDBNull(1) ? DBNull.Value : reader.GetString(1);
+                    row["trade_date"] = reader.IsDBNull(2) ? DBNull.Value : reader.GetDateTime(2);
+
+                    // Handle NaN for numeric columns
+                    try
+                    {
+                        row["glue6_pct"] = reader.IsDBNull(3) ? DBNull.Value : reader.GetDecimal(3);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["glue6_pct"] = DBNull.Value; // NaN
+                    }
+
+                    try
+                    {
+                        row["turnover_per_volatility_90"] = reader.IsDBNull(4) ? DBNull.Value : reader.GetDecimal(4);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["turnover_per_volatility_90"] = DBNull.Value; // NaN
+                    }
+
+                    try
+                    {
+                        row["ma250"] = reader.IsDBNull(5) ? DBNull.Value : reader.GetDecimal(5);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["ma250"] = DBNull.Value; // NaN
+                    }
+
+                    row["limit_up_days"] = reader.IsDBNull(6) ? DBNull.Value : reader.GetInt32(6);
+
+                    try
+                    {
+                        row["pe_ttm"] = reader.IsDBNull(7) ? DBNull.Value : reader.GetDecimal(7);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["pe_ttm"] = DBNull.Value; // NaN
+                    }
+
+                    row["industry_detail"] = reader.IsDBNull(8) ? DBNull.Value : reader.GetString(8);
+                    row["listed_days"] = reader.IsDBNull(9) ? DBNull.Value : reader.GetInt32(9);
+
+                    try
+                    {
+                        row["poc"] = reader.IsDBNull(10) ? DBNull.Value : reader.GetDecimal(10);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["poc"] = DBNull.Value; // NaN
+                    }
+
+                    try
+                    {
+                        row["vwap"] = reader.IsDBNull(11) ? DBNull.Value : reader.GetDecimal(11);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["vwap"] = DBNull.Value; // NaN
+                    }
+
+                    try
+                    {
+                        row["close"] = reader.IsDBNull(12) ? DBNull.Value : reader.GetDecimal(12);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["close"] = DBNull.Value; // NaN
+                    }
+
+                    row["add_count"] = reader.IsDBNull(13) ? DBNull.Value : reader.GetInt32(13);
+                    row["minus_count"] = reader.IsDBNull(14) ? DBNull.Value : reader.GetInt32(14);
+
+                    dt.Rows.Add(row);
+                }
+
                 e.Result = dt;
             }
             catch (Exception ex)
@@ -580,16 +688,16 @@ namespace AStockDataClient
                 dataGridView.DataSource = dt;
                 if (dt.Rows.Count > 0)
                 {
-                    MessageBox.Show($"查询成功，返回 {dt.Rows.Count} 行数据。", "成功", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show($"Query successful, returned {dt.Rows.Count} rows.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
-                    MessageBox.Show("查询成功，但未返回数据。表可能为空或条件过于严格。", "无数据", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Query successful, but no data returned. The table may be empty or conditions are too strict.", "No Data", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             else if (e.Result is Exception ex)
             {
-                MessageBox.Show($"查询失败：{ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Query failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -645,20 +753,20 @@ namespace AStockDataClient
                 await InitializeWebView2(webView, useProxy);
                 if (webView.CoreWebView2 != null)
                 {
-                    Console.WriteLine($"加载 URL ({webView.Name}): {url}");
+                    Console.WriteLine($"Loading URL ({webView.Name}): {url}");
                     webView.Source = new Uri(url);
-                    webView.Invalidate(); // 强制重绘
+                    webView.Invalidate(); // Force redraw
                 }
                 else
                 {
-                    MessageBox.Show($"WebView2 ({webView.Name}) 未初始化，打开 {url} 到默认浏览器。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show($"WebView2 ({webView.Name}) not initialized, opening {url} in the default browser.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"加载页面失败 ({webView.Name})：{ex.Message}。打开 {url} 到默认浏览器。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                Console.WriteLine($"加载页面异常 ({webView.Name}): {ex}");
+                MessageBox.Show($"Failed to load page ({webView.Name}): {ex.Message}. Opening {url} in the default browser.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Console.WriteLine($"Page load exception ({webView.Name}): {ex}");
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
             }
         }

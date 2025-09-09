@@ -95,17 +95,17 @@ namespace AStockDataClient
             // 
             // buttonTestConnection
             // 
-            buttonTestConnection.Location = new Point(797, 21);
+            buttonTestConnection.Location = new Point(720, 25);
             buttonTestConnection.Name = "buttonTestConnection";
-            buttonTestConnection.Size = new Size(105, 26);
+            buttonTestConnection.Size = new Size(182, 26);
             buttonTestConnection.TabIndex = 0;
-            buttonTestConnection.Text = "Test Connection";
+            buttonTestConnection.Text = "Test Connectivity";
             buttonTestConnection.UseVisualStyleBackColor = true;
             buttonTestConnection.Click += buttonTestConnection_Click;
             // 
             // dateTimePickerStart
             // 
-            dateTimePickerStart.Location = new Point(85, 63);
+            dateTimePickerStart.Location = new Point(90, 63);
             dateTimePickerStart.Name = "dateTimePickerStart";
             dateTimePickerStart.Size = new Size(176, 23);
             dateTimePickerStart.TabIndex = 1;
@@ -119,9 +119,9 @@ namespace AStockDataClient
             // 
             // buttonLoadData
             // 
-            buttonLoadData.Location = new Point(797, 63);
+            buttonLoadData.Location = new Point(720, 60);
             buttonLoadData.Name = "buttonLoadData";
-            buttonLoadData.Size = new Size(105, 26);
+            buttonLoadData.Size = new Size(182, 26);
             buttonLoadData.TabIndex = 3;
             buttonLoadData.Text = "Load Data";
             buttonLoadData.UseVisualStyleBackColor = true;
@@ -130,18 +130,18 @@ namespace AStockDataClient
             // dataGridView
             // 
             dataGridView.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView.Location = new Point(10, 270);
+            dataGridView.Location = new Point(10, 313);
             dataGridView.Name = "dataGridView";
             dataGridView.RowHeadersWidth = 62;
-            dataGridView.Size = new Size(892, 561);
+            dataGridView.Size = new Size(892, 518);
             dataGridView.TabIndex = 4;
             // 
             // progressBar
             // 
             progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            progressBar.Location = new Point(0, 837);
+            progressBar.Location = new Point(10, 297);
             progressBar.Name = "progressBar";
-            progressBar.Size = new Size(1079, 10);
+            progressBar.Size = new Size(717, 10);
             progressBar.TabIndex = 5;
             progressBar.Visible = false;
             // 
@@ -150,7 +150,7 @@ namespace AStockDataClient
             groupBoxConditions.Controls.Add(conditionsDGV);
             groupBoxConditions.Location = new Point(10, 92);
             groupBoxConditions.Name = "groupBoxConditions";
-            groupBoxConditions.Size = new Size(704, 134);
+            groupBoxConditions.Size = new Size(704, 164);
             groupBoxConditions.TabIndex = 6;
             groupBoxConditions.TabStop = false;
             groupBoxConditions.Text = "Conditions";
@@ -158,10 +158,11 @@ namespace AStockDataClient
             // conditionsDGV
             // 
             conditionsDGV.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            conditionsDGV.Location = new Point(5, 22);
+            conditionsDGV.Dock = DockStyle.Fill;
+            conditionsDGV.Location = new Point(3, 19);
             conditionsDGV.Name = "conditionsDGV";
             conditionsDGV.RowHeadersWidth = 62;
-            conditionsDGV.Size = new Size(707, 106);
+            conditionsDGV.Size = new Size(698, 142);
             conditionsDGV.TabIndex = 0;
             // 
             // buttonLoadConditions
@@ -207,7 +208,7 @@ namespace AStockDataClient
             // labelStart
             // 
             labelStart.AutoSize = true;
-            labelStart.Location = new Point(10, 65);
+            labelStart.Location = new Point(15, 65);
             labelStart.Name = "labelStart";
             labelStart.Size = new Size(69, 17);
             labelStart.TabIndex = 7;
@@ -242,7 +243,7 @@ namespace AStockDataClient
             // labelDatabase
             // 
             labelDatabase.AutoSize = true;
-            labelDatabase.Location = new Point(539, 20);
+            labelDatabase.Location = new Point(536, 20);
             labelDatabase.Name = "labelDatabase";
             labelDatabase.Size = new Size(63, 17);
             labelDatabase.TabIndex = 10;
@@ -250,7 +251,7 @@ namespace AStockDataClient
             // 
             // textBoxDatabase
             // 
-            textBoxDatabase.Location = new Point(608, 17);
+            textBoxDatabase.Location = new Point(605, 17);
             textBoxDatabase.Name = "textBoxDatabase";
             textBoxDatabase.ReadOnly = true;
             textBoxDatabase.Size = new Size(88, 23);
@@ -260,7 +261,7 @@ namespace AStockDataClient
             // labelPassword
             // 
             labelPassword.AutoSize = true;
-            labelPassword.Location = new Point(375, 20);
+            labelPassword.Location = new Point(372, 20);
             labelPassword.Name = "labelPassword";
             labelPassword.Size = new Size(64, 17);
             labelPassword.TabIndex = 8;
@@ -268,16 +269,17 @@ namespace AStockDataClient
             // 
             // textBoxPassword
             // 
-            textBoxPassword.Location = new Point(445, 17);
+            textBoxPassword.Location = new Point(442, 17);
             textBoxPassword.Name = "textBoxPassword";
             textBoxPassword.PasswordChar = '*';
             textBoxPassword.Size = new Size(88, 23);
             textBoxPassword.TabIndex = 9;
+            textBoxPassword.Text = "123456";
             // 
             // labelUser
             // 
             labelUser.AutoSize = true;
-            labelUser.Location = new Point(240, 20);
+            labelUser.Location = new Point(237, 20);
             labelUser.Name = "labelUser";
             labelUser.Size = new Size(35, 17);
             labelUser.TabIndex = 6;
@@ -285,7 +287,7 @@ namespace AStockDataClient
             // 
             // textBoxUser
             // 
-            textBoxUser.Location = new Point(281, 17);
+            textBoxUser.Location = new Point(278, 17);
             textBoxUser.Name = "textBoxUser";
             textBoxUser.Size = new Size(88, 23);
             textBoxUser.TabIndex = 7;
@@ -294,7 +296,7 @@ namespace AStockDataClient
             // labelPort
             // 
             labelPort.AutoSize = true;
-            labelPort.Location = new Point(143, 20);
+            labelPort.Location = new Point(140, 20);
             labelPort.Name = "labelPort";
             labelPort.Size = new Size(32, 17);
             labelPort.TabIndex = 4;
@@ -302,7 +304,7 @@ namespace AStockDataClient
             // 
             // textBoxPort
             // 
-            textBoxPort.Location = new Point(181, 17);
+            textBoxPort.Location = new Point(178, 17);
             textBoxPort.Name = "textBoxPort";
             textBoxPort.Size = new Size(53, 23);
             textBoxPort.TabIndex = 5;
@@ -311,7 +313,7 @@ namespace AStockDataClient
             // labelHost
             // 
             labelHost.AutoSize = true;
-            labelHost.Location = new Point(10, 20);
+            labelHost.Location = new Point(5, 20);
             labelHost.Name = "labelHost";
             labelHost.Size = new Size(35, 17);
             labelHost.TabIndex = 2;
@@ -319,7 +321,7 @@ namespace AStockDataClient
             // 
             // textBoxHost
             // 
-            textBoxHost.Location = new Point(49, 17);
+            textBoxHost.Location = new Point(46, 17);
             textBoxHost.Name = "textBoxHost";
             textBoxHost.Size = new Size(88, 23);
             textBoxHost.TabIndex = 3;
@@ -334,7 +336,6 @@ namespace AStockDataClient
             // splitContainer.Panel1
             // 
             splitContainer.Panel1.Controls.Add(buttonLoadConditions);
-            splitContainer.Panel1.Controls.Add(panelTempInput);
             splitContainer.Panel1.Controls.Add(buttonSaveConditions);
             splitContainer.Panel1.Controls.Add(buttonDeleteCondition);
             splitContainer.Panel1.Controls.Add(dataGridView);
@@ -348,12 +349,13 @@ namespace AStockDataClient
             splitContainer.Panel1.Controls.Add(progressBar);
             splitContainer.Panel1.Controls.Add(panelConnection);
             splitContainer.Panel1.Controls.Add(buttonTestConnection);
+            splitContainer.Panel1.Controls.Add(panelTempInput);
             // 
             // splitContainer.Panel2
             // 
             splitContainer.Panel2.Controls.Add(tabControl);
             splitContainer.Size = new Size(2328, 847);
-            splitContainer.SplitterDistance = 1082;
+            splitContainer.SplitterDistance = 907;
             splitContainer.TabIndex = 10;
             // 
             // panelTempInput
@@ -361,14 +363,14 @@ namespace AStockDataClient
             panelTempInput.Controls.Add(buttonTestLoad);
             panelTempInput.Controls.Add(textBoxTsCode);
             panelTempInput.Controls.Add(labelTsCode);
-            panelTempInput.Location = new Point(10, 232);
+            panelTempInput.Location = new Point(10, 264);
             panelTempInput.Name = "panelTempInput";
-            panelTempInput.Size = new Size(427, 40);
+            panelTempInput.Size = new Size(426, 27);
             panelTempInput.TabIndex = 10;
             // 
             // buttonTestLoad
             // 
-            buttonTestLoad.Location = new Point(195, 9);
+            buttonTestLoad.Location = new Point(193, -2);
             buttonTestLoad.Name = "buttonTestLoad";
             buttonTestLoad.Size = new Size(88, 26);
             buttonTestLoad.TabIndex = 2;
@@ -378,7 +380,7 @@ namespace AStockDataClient
             // 
             // textBoxTsCode
             // 
-            textBoxTsCode.Location = new Point(89, 9);
+            textBoxTsCode.Location = new Point(89, 0);
             textBoxTsCode.Name = "textBoxTsCode";
             textBoxTsCode.Size = new Size(100, 23);
             textBoxTsCode.TabIndex = 1;
@@ -386,7 +388,7 @@ namespace AStockDataClient
             // labelTsCode
             // 
             labelTsCode.AutoSize = true;
-            labelTsCode.Location = new Point(10, 12);
+            labelTsCode.Location = new Point(5, 3);
             labelTsCode.Name = "labelTsCode";
             labelTsCode.Size = new Size(78, 17);
             labelTsCode.TabIndex = 0;
@@ -403,7 +405,7 @@ namespace AStockDataClient
             tabControl.Location = new Point(0, 0);
             tabControl.Name = "tabControl";
             tabControl.SelectedIndex = 0;
-            tabControl.Size = new Size(1242, 847);
+            tabControl.Size = new Size(1417, 847);
             tabControl.TabIndex = 0;
             // 
             // tabPageTradingView
@@ -412,7 +414,7 @@ namespace AStockDataClient
             tabPageTradingView.Location = new Point(4, 26);
             tabPageTradingView.Name = "tabPageTradingView";
             tabPageTradingView.Padding = new Padding(3);
-            tabPageTradingView.Size = new Size(1234, 817);
+            tabPageTradingView.Size = new Size(1409, 817);
             tabPageTradingView.TabIndex = 0;
             tabPageTradingView.Text = "TradingView";
             tabPageTradingView.UseVisualStyleBackColor = true;
@@ -425,7 +427,7 @@ namespace AStockDataClient
             webViewTradingView.Dock = DockStyle.Fill;
             webViewTradingView.Location = new Point(3, 3);
             webViewTradingView.Name = "webViewTradingView";
-            webViewTradingView.Size = new Size(1228, 811);
+            webViewTradingView.Size = new Size(1403, 811);
             webViewTradingView.TabIndex = 0;
             webViewTradingView.ZoomFactor = 1D;
             // 
@@ -498,7 +500,7 @@ namespace AStockDataClient
             webViewWenCai.TabIndex = 0;
             webViewWenCai.ZoomFactor = 1D;
             // 
-            // tabPageWenCai
+            // tabPageSaoLei
             // 
             tabPageSaoLei.Controls.Add(webViewSaoLei);
             tabPageSaoLei.Location = new Point(4, 26);
@@ -528,7 +530,7 @@ namespace AStockDataClient
             ClientSize = new Size(2328, 847);
             Controls.Add(splitContainer);
             Name = "Form1";
-            Text = "A Stock Data Client";
+            Text = "StockDataClient";
             Load += Form1_Load;
             ((System.ComponentModel.ISupportInitialize)dataGridView).EndInit();
             groupBoxConditions.ResumeLayout(false);
