@@ -69,6 +69,8 @@ namespace AStockDataClient
             webViewTHS = new WebView2();
             tabPageWenCai = new TabPage();
             webViewWenCai = new WebView2();
+            tabPageSaoLei = new TabPage();
+            webViewSaoLei = new WebView2();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             groupBoxConditions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).BeginInit();
@@ -87,6 +89,8 @@ namespace AStockDataClient
             ((System.ComponentModel.ISupportInitialize)webViewTHS).BeginInit();
             tabPageWenCai.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)webViewWenCai).BeginInit();
+            tabPageSaoLei.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)webViewSaoLei).BeginInit();
             SuspendLayout();
             // 
             // buttonTestConnection
@@ -394,6 +398,7 @@ namespace AStockDataClient
             tabControl.Controls.Add(tabPageTDX);
             tabControl.Controls.Add(tabPageTHS);
             tabControl.Controls.Add(tabPageWenCai);
+            tabControl.Controls.Add(tabPageSaoLei);
             tabControl.Dock = DockStyle.Fill;
             tabControl.Location = new Point(0, 0);
             tabControl.Name = "tabControl";
@@ -481,7 +486,7 @@ namespace AStockDataClient
             tabPageWenCai.Text = "WenCai";
             tabPageWenCai.UseVisualStyleBackColor = true;
             // 
-            // webViewTHS
+            // webViewWenCai
             // 
             webViewWenCai.AllowExternalDrop = true;
             webViewWenCai.CreationProperties = null;
@@ -492,6 +497,29 @@ namespace AStockDataClient
             webViewWenCai.Size = new Size(1228, 811);
             webViewWenCai.TabIndex = 0;
             webViewWenCai.ZoomFactor = 1D;
+            // 
+            // tabPageWenCai
+            // 
+            tabPageSaoLei.Controls.Add(webViewSaoLei);
+            tabPageSaoLei.Location = new Point(4, 26);
+            tabPageSaoLei.Name = "tabPageSaoLei";
+            tabPageSaoLei.Padding = new Padding(3);
+            tabPageSaoLei.Size = new Size(1234, 817);
+            tabPageSaoLei.TabIndex = 2;
+            tabPageSaoLei.Text = "SaoLei";
+            tabPageSaoLei.UseVisualStyleBackColor = true;
+            // 
+            // webViewSaoLei
+            // 
+            webViewSaoLei.AllowExternalDrop = true;
+            webViewSaoLei.CreationProperties = null;
+            webViewSaoLei.DefaultBackgroundColor = Color.White;
+            webViewSaoLei.Dock = DockStyle.Fill;
+            webViewSaoLei.Location = new Point(3, 3);
+            webViewSaoLei.Name = "webViewSaoLei";
+            webViewSaoLei.Size = new Size(1228, 811);
+            webViewSaoLei.TabIndex = 0;
+            webViewSaoLei.ZoomFactor = 1D;
             // 
             // Form1
             // 
@@ -523,6 +551,8 @@ namespace AStockDataClient
             ((System.ComponentModel.ISupportInitialize)webViewTHS).EndInit();
             tabPageWenCai.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)webViewWenCai).EndInit();
+            tabPageSaoLei.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)webViewSaoLei).EndInit();
             ResumeLayout(false);
         }
 
@@ -567,5 +597,7 @@ namespace AStockDataClient
         private WebView2 webViewTHS;
         private TabPage tabPageWenCai;
         private WebView2 webViewWenCai;
+        private TabPage tabPageSaoLei;
+        private WebView2 webViewSaoLei;
     }
 }
