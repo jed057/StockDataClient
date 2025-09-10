@@ -1,24 +1,24 @@
 {
-  "sites": [
+  "Sites": [
     {
-      "name": "TradingView",
-      "urlTemplate": "https://cn.tradingview.com/chart/VSnIcA0a/?symbol={0}"
+      "Name": "TradingView",
+      "UrlTemplate": "https://cn.tradingview.com/chart/VSnIcA0a/?symbol={0}"
     },
     {
-      "name": "TDX",
-      "urlTemplate": "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0"
+      "Name": "TDX",
+      "UrlTemplate": "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0"
     },
     {
-      "name": "THS F10",
-      "urlTemplate": "https://basic.10jqka.com.cn/{0}/"
+      "Name": "THS F10",
+      "UrlTemplate": "https://basic.10jqka.com.cn/{0}/"
     },
     {
-      "name": "WenCai",
-      "urlTemplate": "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}"
+      "Name": "WenCai",
+      "UrlTemplate": "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}"
     },
     {
-      "name": "SaoLei",
-      "urlTemplate": "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7"
+      "Name": "SaoLei",
+      "UrlTemplate": "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7"
     }
   ]
 }

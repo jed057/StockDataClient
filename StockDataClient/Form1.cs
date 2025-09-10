@@ -37,6 +37,7 @@ namespace StockDataClient
             dataGridView.ReadOnly = true;
             dataGridView.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dataGridView.AllowUserToAddRows = false;
+            dataGridView.AllowUserToResizeRows = false;
             dataGridView.SelectionChanged += DataGridView_SelectionChanged;
 
             // Conditions DGV settings
@@ -81,6 +82,7 @@ namespace StockDataClient
             conditionsDGV.RowHeadersVisible = false;
             conditionsDGV.CellValueChanged += ConditionsDGV_CellValueChanged;
             conditionsDGV.AllowUserToAddRows = false;
+            conditionsDGV.AllowUserToResizeRows = false;
             conditionsDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
             // Default dates
@@ -428,6 +430,7 @@ namespace StockDataClient
                     t2.limit_up_days, 
                     t3.pe_ttm,
                     t2.industry_detail,
+                    t3.total_mv,
                     t2.listed_days,
                     t1.poc,
                     t1.vwap,
@@ -525,6 +528,7 @@ namespace StockDataClient
                 dt.Columns.Add("limit_up_days", typeof(int));
                 dt.Columns.Add("pe_ttm", typeof(decimal));
                 dt.Columns.Add("industry_detail", typeof(string));
+                dt.Columns.Add("total_mv", typeof(decimal));
                 dt.Columns.Add("listed_days", typeof(int));
                 dt.Columns.Add("poc", typeof(decimal));
                 dt.Columns.Add("vwap", typeof(decimal));
@@ -579,11 +583,20 @@ namespace StockDataClient
                     }
 
                     row["industry_detail"] = reader.IsDBNull(8) ? DBNull.Value : reader.GetString(8);
-                    row["listed_days"] = reader.IsDBNull(9) ? DBNull.Value : reader.GetInt32(9);
 
                     try
                     {
-                        row["poc"] = reader.IsDBNull(10) ? DBNull.Value : reader.GetDecimal(10);
+                        row["total_mv"] = reader.IsDBNull(9) ? DBNull.Value : reader.GetDecimal(9);
+                    }
+                    catch (InvalidCastException)
+                    {
+                        row["total_mv"] = DBNull.Value; // NaN
+                    }
+                    row["listed_days"] = reader.IsDBNull(10) ? DBNull.Value : reader.GetInt32(10);
+
+                    try
+                    {
+                        row["poc"] = reader.IsDBNull(11) ? DBNull.Value : reader.GetDecimal(11);
                     }
                     catch (InvalidCastException)
                     {
@@ -592,7 +605,7 @@ namespace StockDataClient
 
                     try
                     {
-                        row["vwap"] = reader.IsDBNull(11) ? DBNull.Value : reader.GetDecimal(11);
+                        row["vwap"] = reader.IsDBNull(12) ? DBNull.Value : reader.GetDecimal(12);
                     }
                     catch (InvalidCastException)
                     {
@@ -601,15 +614,15 @@ namespace StockDataClient
 
                     try
                     {
-                        row["close"] = reader.IsDBNull(12) ? DBNull.Value : reader.GetDecimal(12);
+                        row["close"] = reader.IsDBNull(13) ? DBNull.Value : reader.GetDecimal(13);
                     }
                     catch (InvalidCastException)
                     {
                         row["close"] = DBNull.Value; // NaN
                     }
 
-                    row["add_count"] = reader.IsDBNull(13) ? DBNull.Value : reader.GetInt32(13);
-                    row["minus_count"] = reader.IsDBNull(14) ? DBNull.Value : reader.GetInt32(14);
+                    row["add_count"] = reader.IsDBNull(14) ? DBNull.Value : reader.GetInt32(14);
+                    row["minus_count"] = reader.IsDBNull(15) ? DBNull.Value : reader.GetInt32(15);
 
                     dt.Rows.Add(row);
                 }
@@ -651,7 +664,7 @@ namespace StockDataClient
             if (dataGridView.SelectedRows.Count == 0) return;
             string tsCode = dataGridView.SelectedRows[0].Cells["ts_code"].Value?.ToString();
             if (string.IsNullOrEmpty(tsCode)) return;
-
+            tsCode = tsCode.Split('.').First();
             lastTsCode = tsCode;
             await LoadWebPagesForStock(tsCode);
         }
