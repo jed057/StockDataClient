@@ -1,31 +1,27 @@
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Npgsql;
 using NpgsqlTypes;
+using StockDataClient;
+using System.ComponentModel;
+using System.Data;
+using System.Text.Json;
+using System.Windows.Forms;
 
 namespace AStockDataClient
 {
     public partial class Form1 : Form
     {
-        private BackgroundWorker backgroundWorker;
+        private const int Panel1FixedWidth = 800; // 你想要的固定宽度
+        private readonly BackgroundWorker backgroundWorker;
         private string connectionString;
         private string lastTsCode; // Store the last selected stock code
         private CoreWebView2Environment sharedEnvironment; // Single shared environment
-        private readonly object webViewLock = new object(); // Synchronization lock
+        private readonly object webViewLock = new(); // Synchronization lock
 
         // Table aliases
-        private Dictionary<string, string> tableAliases = new Dictionary<string, string>
+        private readonly Dictionary<string, string> tableAliases = new()
         {
             { "daily_key_tech_factors", "t1" },
             { "daily_finances", "t2" },
@@ -35,7 +31,7 @@ namespace AStockDataClient
         };
 
         // Field types: alias -> field -> type ("numeric", "int", "varchar")
-        private Dictionary<string, Dictionary<string, string>> fieldTypes = new Dictionary<string, Dictionary<string, string>>
+        private readonly Dictionary<string, Dictionary<string, string>> fieldTypes = new()
         {
             {
                 "t1", new Dictionary<string, string>
@@ -82,14 +78,14 @@ namespace AStockDataClient
         };
 
         // Table name list for dropdown
-        private List<string> tableNames = new List<string>
-        {
+        private readonly List<string> tableNames =
+        [
             "daily_key_tech_factors", "daily_finances", "daily_fundamentals",
             "daily_hfq_kline_data", "daily_foreign_holdings"
-        };
+        ];
 
         // Website URL templates
-        private Dictionary<string, string> siteTemplates = new Dictionary<string, string>
+        private readonly Dictionary<string, string> siteTemplates = new()
         {
             { "TradingView", "https://cn.tradingview.com/chart/VSnIcA0a/?symbol={0}" },
             { "TDX", "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0" },
@@ -97,12 +93,6 @@ namespace AStockDataClient
             { "WenCai", "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}" },
             { "SaoLei", "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7" }
         };
-
-        // Proxy settings
-        private const string ProxyAddress = "http://127.0.0.1:7890"; // Replace with your actual proxy address
-        // If proxy authentication is needed, uncomment and set
-        // private const string ProxyUsername = "your_username";
-        // private const string ProxyPassword = "your_password";
 
         // Condition serialization class
         public class Condition
@@ -117,6 +107,8 @@ namespace AStockDataClient
         public Form1()
         {
             InitializeComponent();
+            this.Resize += Form1_Resize; // 响应窗口改变
+
             backgroundWorker = new BackgroundWorker();
             backgroundWorker.DoWork += BackgroundWorker_DoWork;
             backgroundWorker.RunWorkerCompleted += BackgroundWorker_RunWorkerCompleted;
@@ -136,7 +128,7 @@ namespace AStockDataClient
                 HeaderText = "Logical Operator",
                 DataSource = new string[] { "", "AND", "OR" },
                 FlatStyle = FlatStyle.Flat,
-                Width = 100
+                //Width = 100
             };
             var tableCol = new DataGridViewComboBoxColumn
             {
@@ -144,14 +136,14 @@ namespace AStockDataClient
                 HeaderText = "Table",
                 DataSource = tableNames,
                 FlatStyle = FlatStyle.Flat,
-                Width = 200
+                //Width = 200
             };
             var fieldCol = new DataGridViewComboBoxColumn
             {
                 Name = "Field",
                 HeaderText = "Field",
                 FlatStyle = FlatStyle.Flat,
-                Width = 200
+                //Width = 200
             };
             var opCol = new DataGridViewComboBoxColumn
             {
@@ -159,13 +151,13 @@ namespace AStockDataClient
                 HeaderText = "Operator",
                 DataSource = new string[] { ">", "<", ">=", "<=", "=", "LIKE" },
                 FlatStyle = FlatStyle.Flat,
-                Width = 100
+                //Width = 100
             };
             var valueCol = new DataGridViewTextBoxColumn
             {
                 Name = "Value",
                 HeaderText = "Value",
-                Width = 150
+                //Width = 150
             };
 
             conditionsDGV.Columns.Add(logicCol);
@@ -177,10 +169,11 @@ namespace AStockDataClient
             conditionsDGV.RowHeadersVisible = false;
             conditionsDGV.CellValueChanged += ConditionsDGV_CellValueChanged;
             conditionsDGV.AllowUserToAddRows = false;
+            conditionsDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
             // Default dates
-            dateTimePickerStart.Value = new DateTime(2025, 9, 8);
-            dateTimePickerEnd.Value = new DateTime(2025, 9, 8);
+            dateTimePickerStart.Value = DateTime.Now;
+            dateTimePickerEnd.Value = DateTime.Now;
 
             // Format date pickers
             dateTimePickerStart.Format = DateTimePickerFormat.Custom;
@@ -194,6 +187,7 @@ namespace AStockDataClient
 
         private async void Form1_Load(object sender, EventArgs e)
         {
+            splitContainer.SplitterDistance = dataGridView.Size.Width+ 10;
             // Check if WebView2 Runtime is available
             try
             {
@@ -216,85 +210,31 @@ namespace AStockDataClient
                 Console.WriteLine($"WebView2 Runtime check exception: {ex}");
             }
         }
-
-        private async Task InitializeWebView2(WebView2 webView, bool useProxy)
+        private void Form1_Resize(object sender, EventArgs e)
         {
-            //lock (webViewLock) // Synchronization lock to avoid concurrent initialization
+            splitContainer.SplitterDistance = dataGridView.Size.Width + 10;
+        }
+
+        private async Task InitializeWebView2(WebView2 webView)
+        {
+            try
             {
-                try
+                if (webView.CoreWebView2 == null)
                 {
-                    if (webView.CoreWebView2 == null)
-                    {
-                        Console.WriteLine($"Initializing WebView2 ({webView.Name}), using proxy: {useProxy}");
-                        // Ensure the control is loaded to the form
-                        if (!webView.IsHandleCreated)
-                        {
-                            webView.CreateControl();
-                            Console.WriteLine($"Created control handle for {webView.Name}");
-                        }
+                    if (!webView.IsHandleCreated)
+                        webView.CreateControl();
 
-                        await webView.EnsureCoreWebView2Async(sharedEnvironment);
-                        Console.WriteLine($"WebView2 ({webView.Name}) initialized successfully");
+                    await webView.EnsureCoreWebView2Async(sharedEnvironment);
 
-                        // Clear cache
-                        //await webView.CoreWebView2.Profile.ClearBrowsingDataAsync();
-                        //Console.WriteLine($"WebView2 ({webView.Name}) cache cleared");
-
-                        // Set UserAgent
-                        webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0";
-                        webView.CoreWebView2.Settings.IsScriptEnabled = true;
-                        webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
-                        //webView.CoreWebView2.NavigationTimeout = 120000; // Set 120-second timeout
-                        Console.WriteLine($"Set navigation timeout for {webView.Name} to 120 seconds");
-
-                        // Dynamic proxy settings
-                        if (useProxy && webView == webViewTradingView)
-                        {
-                            webView.CoreWebView2.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-                            webView.CoreWebView2.WebResourceRequested += (s, args) =>
-                            {
-                                if (args.Request.Uri.Contains("tradingview.com"))
-                                {
-                                    // Set proxy via environment variables to avoid request header issues
-                                    Environment.SetEnvironmentVariable("HTTP_PROXY", ProxyAddress);
-                                    Environment.SetEnvironmentVariable("HTTPS_PROXY", ProxyAddress);
-                                    Console.WriteLine($"Set proxy environment variable for {args.Request.Uri}: {ProxyAddress}");
-                                    // If proxy authentication is needed, uncomment
-                                    /*
-                                    string auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{ProxyUsername}:{ProxyPassword}"));
-                                    args.Request.Headers.SetHeader("Proxy-Authorization", $"Basic {auth}");
-                                    Console.WriteLine($"Set proxy authentication for {args.Request.Uri}");
-                                    */
-                                }
-                            };
-                        }
-
-                        // Navigation events
-                        /*webView.CoreWebView2.NavigationStarting += (s, args) =>
-                        {
-                            Console.WriteLine($"Navigation started ({webView.Name}): {args.Uri}");
-                        };
-                        webView.CoreWebView2.NavigationCompleted += (s, args) =>
-                        {
-                            Console.WriteLine($"Navigation completed ({webView.Name}): Success={args.IsSuccess}, Error={args.WebErrorStatus}, URL={webView.Source}");
-                            if (!args.IsSuccess)
-                            {
-                                MessageBox.Show($"Page load failed ({webView.Name}): {args.WebErrorStatus}", "Load Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            }
-                            // Force redraw
-                            webView.Invalidate();
-                        };*/
-
-                        // Enable developer tools (for debugging)
-                        // webView.CoreWebView2.OpenDevToolsWindow();
-                    }
+                    webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 ..."; // UA可自定义
+                    webView.CoreWebView2.Settings.IsScriptEnabled = true;
+                    webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}. Related pages will open in the default browser.", "Initialization Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    Console.WriteLine($"WebView2 ({webView.Name}) initialization exception: {ex}");
-                    throw;
-                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}");
+                throw;
             }
         }
 
@@ -312,6 +252,8 @@ namespace AStockDataClient
                     fieldCell.DataSource = fieldTypes[alias].Keys.ToArray();
                     fieldCell.Value = null;
                 }
+
+                conditionsDGV.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
             }
         }
 
@@ -721,11 +663,18 @@ namespace AStockDataClient
                 string siteKey = selectedTab.Text;
                 if (siteTemplates.TryGetValue(siteKey, out string template))
                 {
-                    string code = lastTsCode.Contains(".") ? lastTsCode.Split('.')[0] : lastTsCode;
-                    string exchange = lastTsCode.EndsWith(".SH") ? "SSE" : lastTsCode.EndsWith(".SZ") ? "SZSE" : "SSE";
-                    string url = siteKey == "TradingView" ? string.Format(template, exchange + "%3A" + code) : string.Format(template, code);
-                    await LoadWebView(webView, url, siteKey == "TradingView");
+                    string exchange = Utils.GetTradingViewExchange(lastTsCode);
+                    string url = siteKey == "TradingView" ? string.Format(template, exchange + "%3A" + lastTsCode) : string.Format(template, lastTsCode);
+                    await LoadWebView(webView, url);
                 }
+            }
+        }
+
+        private void textBoxTsCode_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (e.KeyChar == (char)Keys.Enter)
+            {
+                buttonTestLoad_Click(sender, e);
             }
         }
 
@@ -738,35 +687,40 @@ namespace AStockDataClient
                 string siteKey = selectedTab.Text;
                 if (siteTemplates.TryGetValue(siteKey, out string template))
                 {
-                    string code = tsCode.Contains(".") ? tsCode.Split('.')[0] : tsCode;
-                    string exchange = tsCode.EndsWith(".SH") ? "SSE" : tsCode.EndsWith(".SZ") ? "SZSE" : "SSE";
-                    string url = siteKey == "TradingView" ? string.Format(template, exchange + "%3A" + code) : string.Format(template, code);
-                    await LoadWebView(webView, url, siteKey == "TradingView");
+                    string exchange = Utils.GetTradingViewExchange(tsCode);
+                    if (exchange == "unknown")
+                    {
+                        MessageBox.Show($"Stock code {tsCode} is not a valid code.", "Invalid Code", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    else if (exchange == "unsupported")
+                    {
+                        MessageBox.Show($"Stock code {tsCode} is not a valid code for TradingView.", "Invalid Code", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    string url = siteKey == "TradingView" ? string.Format(template, exchange + "%3A" + tsCode) : string.Format(template, tsCode);
+                    await LoadWebView(webView, url);
                 }
             }
         }
 
-        private async Task LoadWebView(WebView2 webView, string url, bool useProxy)
+        private async Task LoadWebView(WebView2 webView, string url)
         {
             try
             {
-                await InitializeWebView2(webView, useProxy);
+                await InitializeWebView2(webView);
                 if (webView.CoreWebView2 != null)
                 {
-                    Console.WriteLine($"Loading URL ({webView.Name}): {url}");
                     webView.Source = new Uri(url);
-                    webView.Invalidate(); // Force redraw
+                    webView.Invalidate();
                 }
                 else
                 {
-                    MessageBox.Show($"WebView2 ({webView.Name}) not initialized, opening {url} in the default browser.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load page ({webView.Name}): {ex.Message}. Opening {url} in the default browser.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                Console.WriteLine($"Page load exception ({webView.Name}): {ex}");
+                MessageBox.Show($"Failed to load web {ex}");
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
             }
         }
