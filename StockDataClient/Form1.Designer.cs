@@ -1,4 +1,4 @@
-﻿namespace AStockDataClient
+﻿namespace StockDataClient
 {
     partial class Form1
     {

@@ -1,4 +1,4 @@
-namespace AStockDataClient
+namespace StockDataClient
 {
     internal static class Program
     {

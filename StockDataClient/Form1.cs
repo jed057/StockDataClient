@@ -2,13 +2,12 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Npgsql;
 using NpgsqlTypes;
-using StockDataClient;
 using System.ComponentModel;
 using System.Data;
 using System.Text.Json;
-using System.Windows.Forms;
 
-namespace AStockDataClient
+
+namespace StockDataClient
 {
     public partial class Form1 : Form
     {
@@ -18,93 +17,10 @@ namespace AStockDataClient
         private string lastTsCode; // Store the last selected stock code
         private CoreWebView2Environment sharedEnvironment; // Single shared environment
         private readonly object webViewLock = new(); // Synchronization lock
-        private Dictionary<string, string> siteTemplates; // Loaded from JSON
-
-        // Table aliases
-        private readonly Dictionary<string, string> tableAliases = new()
-        {
-            { "daily_key_tech_factors", "t1" },
-            { "daily_finances", "t2" },
-            { "daily_fundamentals", "t3" },
-            { "daily_hfq_kline_data", "t4" },
-            { "daily_foreign_holdings", "t5" }
-        };
-
-        // Field types: alias -> field -> type ("numeric", "int", "varchar")
-        private readonly Dictionary<string, Dictionary<string, string>> fieldTypes = new()
-        {
-            {
-                "t1", new Dictionary<string, string>
-                {
-                    { "glue5_pct", "numeric" }, { "glue6_pct", "numeric" }, { "ma5", "numeric" }, { "ma10", "numeric" },
-                    { "ma30", "numeric" }, { "ma60", "numeric" }, { "ma120", "numeric" }, { "ma250", "numeric" },
-                    { "volume_5", "numeric" }, { "volume_30", "numeric" }, { "turnover_90", "numeric" },
-                    { "daily_volatility", "numeric" }, { "volatility_90", "numeric" }, { "turnover_per_volatility_90", "numeric" },
-                    { "hh", "numeric" }, { "ll", "numeric" }, { "h1b", "numeric" }, { "l1b", "numeric" },
-                    { "h2b", "numeric" }, { "l2b", "numeric" }, { "h3b", "numeric" }, { "l3b", "numeric" },
-                    { "vah", "numeric" }, { "val", "numeric" }, { "poc", "numeric" }, { "vwap", "numeric" },
-                    { "vwap_u1", "numeric" }, { "vwap_l1", "numeric" }
-                }
-            },
-            {
-                "t2", new Dictionary<string, string>
-                {
-                    { "debt_ratio", "numeric" }, { "holder_num", "numeric" }, { "cash", "numeric" },
-                    { "cashflow_oper", "numeric" }, { "net_profit", "numeric" }, { "limit_up_days", "int" },
-                    { "net_profit_ratio", "numeric" }, { "industry_detail", "varchar" }, { "region", "varchar" },
-                    { "listed_days", "int" }, { "name", "varchar" }
-                }
-            },
-            {
-                "t3", new Dictionary<string, string>
-                {
-                    { "pe_ttm", "numeric" }, { "pb", "numeric" }, { "turnover_rate", "numeric" },
-                    { "total_share", "numeric" }, { "total_mv", "numeric" }
-                }
-            },
-            {
-                "t4", new Dictionary<string, string>
-                {
-                    { "open", "numeric" }, { "high", "numeric" }, { "low", "numeric" },
-                    { "close", "numeric" }, { "vol", "numeric" }, { "amount", "numeric" }
-                }
-            },
-            {
-                "t5", new Dictionary<string, string>
-                {
-                    { "add_count", "int" }, { "minus_count", "int" }
-                }
-            }
-        };
-
-        // Table name list for dropdown
-        private readonly List<string> tableNames =
-        [
-            "daily_key_tech_factors", "daily_finances", "daily_fundamentals",
-            "daily_hfq_kline_data", "daily_foreign_holdings"
-        ];
-
-        // Condition serialization class
-        public class Condition
-        {
-            public string Logic { get; set; } = "";
-            public string Table { get; set; } = "";
-            public string Field { get; set; } = "";
-            public string Op { get; set; } = "";
-            public string Value { get; set; } = "";
-        }
-
-        // JSON site configuration class
-        private class SiteConfig
-        {
-            public List<Site> sites { get; set; }
-        }
-
-        private class Site
-        {
-            public string name { get; set; } = "";
-            public string urlTemplate { get; set; } = "";
-        }
+        private Dictionary<string, string> siteTemplates; // Loaded from sites.json
+        private Dictionary<string, string> tableAliases; // Loaded from database.json
+        private Dictionary<string, Dictionary<string, string>> fieldTypes; // Loaded from database.json
+        private List<string> tableNames; // Loaded from database.json
 
         public Form1()
         {
@@ -135,7 +51,6 @@ namespace AStockDataClient
             {
                 Name = "Table",
                 HeaderText = "Table",
-                DataSource = tableNames,
                 FlatStyle = FlatStyle.Flat
             };
             var fieldCol = new DataGridViewComboBoxColumn
@@ -186,41 +101,76 @@ namespace AStockDataClient
         {
             splitContainer.SplitterDistance = dataGridView.Size.Width + 10;
 
-            // Load site templates from JSON file
+            // Load database configuration from database.json
             try
             {
-                string jsonPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sites.json");
-                if (!File.Exists(jsonPath))
+                string dbJsonPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "database.json");
+                if (!File.Exists(dbJsonPath))
+                {
+                    MessageBox.Show("database.json not found. Please ensure the configuration file exists.", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                string dbJson = File.ReadAllText(dbJsonPath);
+                var dbConfig = JsonSerializer.Deserialize<DatabaseConfig>(dbJson);
+                if (dbConfig?.Tables == null || !dbConfig.Tables.Any())
+                {
+                    MessageBox.Show("No tables defined in database.json.", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                tableAliases = dbConfig.Tables.ToDictionary(t => t.Name, t => t.Alias);
+                tableNames = dbConfig.Tables.Select(t => t.Name).ToList();
+                fieldTypes = dbConfig.Tables.ToDictionary(
+                    t => t.Alias,
+                    t => t.Fields.ToDictionary(f => f.Name, f => f.Type)
+                );
+
+                // Update tableCol DataSource with tableNames
+                var tableCol = (DataGridViewComboBoxColumn)conditionsDGV.Columns["Table"];
+                tableCol.DataSource = tableNames;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load database.json: {ex.Message}", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // Load site templates from sites.json
+            try
+            {
+                string siteJsonPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sites.json");
+                if (!File.Exists(siteJsonPath))
                 {
                     MessageBox.Show("sites.json not found. Please ensure the configuration file exists.", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
-                string json = File.ReadAllText(jsonPath);
-                var siteConfig = JsonSerializer.Deserialize<SiteConfig>(json);
-                if (siteConfig?.sites == null || !siteConfig.sites.Any())
+                string siteJson = File.ReadAllText(siteJsonPath);
+                var siteConfig = JsonSerializer.Deserialize<SiteConfig>(siteJson);
+                if (siteConfig?.Sites == null || !siteConfig.Sites.Any())
                 {
                     MessageBox.Show("No sites defined in sites.json.", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
-                siteTemplates = siteConfig.sites.ToDictionary(s => s.name, s => s.urlTemplate);
+                siteTemplates = siteConfig.Sites.ToDictionary(s => s.Name, s => s.UrlTemplate);
 
                 // Dynamically create tab pages and WebView2 controls
                 tabControl.Controls.Clear();
-                foreach (var site in siteConfig.sites)
+                foreach (var site in siteConfig.Sites)
                 {
                     var tabPage = new TabPage
                     {
-                        Name = $"tabPage{site.name.Replace(" ", "")}",
-                        Text = site.name,
+                        Name = $"tabPage{site.Name.Replace(" ", "")}",
+                        Text = site.Name,
                         Padding = new Padding(3),
                         UseVisualStyleBackColor = true
                     };
 
                     var webView = new WebView2
                     {
-                        Name = $"webView{site.name.Replace(" ", "")}",
+                        Name = $"webView{site.Name.Replace(" ", "")}",
                         AllowExternalDrop = true,
                         CreationProperties = null,
                         DefaultBackgroundColor = Color.White,

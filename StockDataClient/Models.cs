@@ -1,0 +1,43 @@
+﻿namespace StockDataClient
+{
+    // Condition serialization class
+    public class Condition
+    {
+        public string Logic { get; set; } = "";
+        public string Table { get; set; } = "";
+        public string Field { get; set; } = "";
+        public string Op { get; set; } = "";
+        public string Value { get; set; } = "";
+    }
+
+    // JSON site configuration class
+    public class SiteConfig
+    {
+        public List<Site> Sites { get; set; } = [];
+    }
+
+    public class Site
+    {
+        public string Name { get; set; } = "";
+        public string UrlTemplate { get; set; } = "";
+    }
+
+    // JSON database configuration class
+    public class DatabaseConfig
+    {
+        public List<Table> Tables { get; set; } = [];
+    }
+
+    public class Table
+    {
+        public string Name { get; set; } = "";
+        public string Alias { get; set; } = "";
+        public List<Field> Fields { get; set; } = [];
+    }
+
+    public class Field
+    {
+        public string Name { get; set; } = "";
+        public string Type { get; set; } = "";
+    }
+}

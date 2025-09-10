@@ -1,0 +1,242 @@
+{
+  "Tables": [
+    {
+      "Name": "daily_key_tech_factors",
+      "Alias": "t1",
+      "Fields": [
+        {
+          "Name": "glue5_pct",
+          "Type": "numeric"
+        },
+        {
+          "Name": "glue6_pct",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ma5",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ma10",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ma30",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ma60",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ma120",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ma250",
+          "Type": "numeric"
+        },
+        {
+          "Name": "volume_5",
+          "Type": "numeric"
+        },
+        {
+          "Name": "volume_30",
+          "Type": "numeric"
+        },
+        {
+          "Name": "turnover_90",
+          "Type": "numeric"
+        },
+        {
+          "Name": "daily_volatility",
+          "Type": "numeric"
+        },
+        {
+          "Name": "volatility_90",
+          "Type": "numeric"
+        },
+        {
+          "Name": "turnover_per_volatility_90",
+          "Type": "numeric"
+        },
+        {
+          "Name": "hh",
+          "Type": "numeric"
+        },
+        {
+          "Name": "ll",
+          "Type": "numeric"
+        },
+        {
+          "Name": "h1b",
+          "Type": "numeric"
+        },
+        {
+          "Name": "l1b",
+          "Type": "numeric"
+        },
+        {
+          "Name": "h2b",
+          "Type": "numeric"
+        },
+        {
+          "Name": "l2b",
+          "Type": "numeric"
+        },
+        {
+          "Name": "h3b",
+          "Type": "numeric"
+        },
+        {
+          "Name": "l3b",
+          "Type": "numeric"
+        },
+        {
+          "Name": "vah",
+          "Type": "numeric"
+        },
+        {
+          "Name": "val",
+          "Type": "numeric"
+        },
+        {
+          "Name": "poc",
+          "Type": "numeric"
+        },
+        {
+          "Name": "vwap",
+          "Type": "numeric"
+        },
+        {
+          "Name": "vwap_u1",
+          "Type": "numeric"
+        },
+        {
+          "Name": "vwap_l1",
+          "Type": "numeric"
+        }
+      ]
+    },
+    {
+      "Name": "daily_finances",
+      "Alias": "t2",
+      "Fields": [
+        {
+          "Name": "debt_ratio",
+          "Type": "numeric"
+        },
+        {
+          "Name": "holder_num",
+          "Type": "numeric"
+        },
+        {
+          "Name": "cash",
+          "Type": "numeric"
+        },
+        {
+          "Name": "cashflow_oper",
+          "Type": "numeric"
+        },
+        {
+          "Name": "net_profit",
+          "Type": "numeric"
+        },
+        {
+          "Name": "limit_up_days",
+          "Type": "int"
+        },
+        {
+          "Name": "net_profit_ratio",
+          "Type": "numeric"
+        },
+        {
+          "Name": "industry_detail",
+          "Type": "varchar"
+        },
+        {
+          "Name": "region",
+          "Type": "varchar"
+        },
+        {
+          "Name": "listed_days",
+          "Type": "int"
+        },
+        {
+          "Name": "Name",
+          "Type": "varchar"
+        }
+      ]
+    },
+    {
+      "Name": "daily_fundamentals",
+      "Alias": "t3",
+      "Fields": [
+        {
+          "Name": "pe_ttm",
+          "Type": "numeric"
+        },
+        {
+          "Name": "pb",
+          "Type": "numeric"
+        },
+        {
+          "Name": "turnover_rate",
+          "Type": "numeric"
+        },
+        {
+          "Name": "total_share",
+          "Type": "numeric"
+        },
+        {
+          "Name": "total_mv",
+          "Type": "numeric"
+        }
+      ]
+    },
+    {
+      "Name": "daily_hfq_kline_data",
+      "Alias": "t4",
+      "Fields": [
+        {
+          "Name": "open",
+          "Type": "numeric"
+        },
+        {
+          "Name": "high",
+          "Type": "numeric"
+        },
+        {
+          "Name": "low",
+          "Type": "numeric"
+        },
+        {
+          "Name": "close",
+          "Type": "numeric"
+        },
+        {
+          "Name": "vol",
+          "Type": "numeric"
+        },
+        {
+          "Name": "amount",
+          "Type": "numeric"
+        }
+      ]
+    },
+    {
+      "Name": "daily_foreign_holdings",
+      "Alias": "t5",
+      "Fields": [
+        {
+          "Name": "add_count",
+          "Type": "int"
+        },
+        {
+          "Name": "minus_count",
+          "Type": "int"
+        }
+      ]
+    }
+  ]
+}
