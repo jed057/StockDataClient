@@ -141,7 +141,7 @@ namespace AStockDataClient
             progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             progressBar.Location = new Point(10, 297);
             progressBar.Name = "progressBar";
-            progressBar.Size = new Size(717, 10);
+            progressBar.Size = new Size(892, 10);
             progressBar.TabIndex = 5;
             progressBar.Visible = false;
             // 
@@ -437,7 +437,7 @@ namespace AStockDataClient
             tabPageTDX.Location = new Point(4, 26);
             tabPageTDX.Name = "tabPageTDX";
             tabPageTDX.Padding = new Padding(3);
-            tabPageTDX.Size = new Size(1234, 817);
+            tabPageTDX.Size = new Size(1409, 817);
             tabPageTDX.TabIndex = 1;
             tabPageTDX.Text = "TDX";
             tabPageTDX.UseVisualStyleBackColor = true;
@@ -450,7 +450,7 @@ namespace AStockDataClient
             webViewTDX.Dock = DockStyle.Fill;
             webViewTDX.Location = new Point(3, 3);
             webViewTDX.Name = "webViewTDX";
-            webViewTDX.Size = new Size(1228, 811);
+            webViewTDX.Size = new Size(1403, 811);
             webViewTDX.TabIndex = 0;
             webViewTDX.ZoomFactor = 1D;
             // 
@@ -460,7 +460,7 @@ namespace AStockDataClient
             tabPageTHS.Location = new Point(4, 26);
             tabPageTHS.Name = "tabPageTHS";
             tabPageTHS.Padding = new Padding(3);
-            tabPageTHS.Size = new Size(1234, 817);
+            tabPageTHS.Size = new Size(1409, 817);
             tabPageTHS.TabIndex = 2;
             tabPageTHS.Text = "THS F10";
             tabPageTHS.UseVisualStyleBackColor = true;
@@ -473,7 +473,7 @@ namespace AStockDataClient
             webViewTHS.Dock = DockStyle.Fill;
             webViewTHS.Location = new Point(3, 3);
             webViewTHS.Name = "webViewTHS";
-            webViewTHS.Size = new Size(1228, 811);
+            webViewTHS.Size = new Size(1403, 811);
             webViewTHS.TabIndex = 0;
             webViewTHS.ZoomFactor = 1D;
             // 
@@ -483,7 +483,7 @@ namespace AStockDataClient
             tabPageWenCai.Location = new Point(4, 26);
             tabPageWenCai.Name = "tabPageWenCai";
             tabPageWenCai.Padding = new Padding(3);
-            tabPageWenCai.Size = new Size(1234, 817);
+            tabPageWenCai.Size = new Size(1409, 817);
             tabPageWenCai.TabIndex = 2;
             tabPageWenCai.Text = "WenCai";
             tabPageWenCai.UseVisualStyleBackColor = true;
@@ -496,7 +496,7 @@ namespace AStockDataClient
             webViewWenCai.Dock = DockStyle.Fill;
             webViewWenCai.Location = new Point(3, 3);
             webViewWenCai.Name = "webViewWenCai";
-            webViewWenCai.Size = new Size(1228, 811);
+            webViewWenCai.Size = new Size(1403, 811);
             webViewWenCai.TabIndex = 0;
             webViewWenCai.ZoomFactor = 1D;
             // 
@@ -506,7 +506,7 @@ namespace AStockDataClient
             tabPageSaoLei.Location = new Point(4, 26);
             tabPageSaoLei.Name = "tabPageSaoLei";
             tabPageSaoLei.Padding = new Padding(3);
-            tabPageSaoLei.Size = new Size(1234, 817);
+            tabPageSaoLei.Size = new Size(1409, 817);
             tabPageSaoLei.TabIndex = 2;
             tabPageSaoLei.Text = "SaoLei";
             tabPageSaoLei.UseVisualStyleBackColor = true;
@@ -519,7 +519,7 @@ namespace AStockDataClient
             webViewSaoLei.Dock = DockStyle.Fill;
             webViewSaoLei.Location = new Point(3, 3);
             webViewSaoLei.Name = "webViewSaoLei";
-            webViewSaoLei.Size = new Size(1228, 811);
+            webViewSaoLei.Size = new Size(1403, 811);
             webViewSaoLei.TabIndex = 0;
             webViewSaoLei.ZoomFactor = 1D;
             // 
