@@ -95,7 +95,7 @@ namespace AStockDataClient
             { "TDX", "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0" },
             { "THS F10", "https://basic.10jqka.com.cn/{0}/" },
             { "WenCai", "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}" },
-            { "SaoLei", "https://www.iwencai.com/unifiedwap/result?ts=1&f=1&qs=ops_ths_data&tid=stockpick&w={0}%E6%89%AB%E9%9B%B7" }
+            { "SaoLei", "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7" }
         };
 
         // Proxy settings
