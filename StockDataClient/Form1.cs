@@ -1,4 +1,3 @@
-
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Npgsql;
@@ -13,12 +12,13 @@ namespace AStockDataClient
 {
     public partial class Form1 : Form
     {
-        private const int Panel1FixedWidth = 800; // 你想要的固定宽度
+        private const int Panel1FixedWidth = 800; // Fixed width for Panel1
         private readonly BackgroundWorker backgroundWorker;
         private string connectionString;
         private string lastTsCode; // Store the last selected stock code
         private CoreWebView2Environment sharedEnvironment; // Single shared environment
         private readonly object webViewLock = new(); // Synchronization lock
+        private Dictionary<string, string> siteTemplates; // Loaded from JSON
 
         // Table aliases
         private readonly Dictionary<string, string> tableAliases = new()
@@ -84,16 +84,6 @@ namespace AStockDataClient
             "daily_hfq_kline_data", "daily_foreign_holdings"
         ];
 
-        // Website URL templates
-        private readonly Dictionary<string, string> siteTemplates = new()
-        {
-            { "TradingView", "https://cn.tradingview.com/chart/VSnIcA0a/?symbol={0}" },
-            { "TDX", "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0" },
-            { "THS F10", "https://basic.10jqka.com.cn/{0}/" },
-            { "WenCai", "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}" },
-            { "SaoLei", "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7" }
-        };
-
         // Condition serialization class
         public class Condition
         {
@@ -104,10 +94,22 @@ namespace AStockDataClient
             public string Value { get; set; } = "";
         }
 
+        // JSON site configuration class
+        private class SiteConfig
+        {
+            public List<Site> sites { get; set; }
+        }
+
+        private class Site
+        {
+            public string name { get; set; } = "";
+            public string urlTemplate { get; set; } = "";
+        }
+
         public Form1()
         {
             InitializeComponent();
-            this.Resize += Form1_Resize; // 响应窗口改变
+            this.Resize += Form1_Resize; // Respond to window resize
 
             backgroundWorker = new BackgroundWorker();
             backgroundWorker.DoWork += BackgroundWorker_DoWork;
@@ -127,37 +129,32 @@ namespace AStockDataClient
                 Name = "Logic",
                 HeaderText = "Logical Operator",
                 DataSource = new string[] { "", "AND", "OR" },
-                FlatStyle = FlatStyle.Flat,
-                //Width = 100
+                FlatStyle = FlatStyle.Flat
             };
             var tableCol = new DataGridViewComboBoxColumn
             {
                 Name = "Table",
                 HeaderText = "Table",
                 DataSource = tableNames,
-                FlatStyle = FlatStyle.Flat,
-                //Width = 200
+                FlatStyle = FlatStyle.Flat
             };
             var fieldCol = new DataGridViewComboBoxColumn
             {
                 Name = "Field",
                 HeaderText = "Field",
-                FlatStyle = FlatStyle.Flat,
-                //Width = 200
+                FlatStyle = FlatStyle.Flat
             };
             var opCol = new DataGridViewComboBoxColumn
             {
                 Name = "Op",
                 HeaderText = "Operator",
                 DataSource = new string[] { ">", "<", ">=", "<=", "=", "LIKE" },
-                FlatStyle = FlatStyle.Flat,
-                //Width = 100
+                FlatStyle = FlatStyle.Flat
             };
             var valueCol = new DataGridViewTextBoxColumn
             {
                 Name = "Value",
-                HeaderText = "Value",
-                //Width = 150
+                HeaderText = "Value"
             };
 
             conditionsDGV.Columns.Add(logicCol);
@@ -187,7 +184,61 @@ namespace AStockDataClient
 
         private async void Form1_Load(object sender, EventArgs e)
         {
-            splitContainer.SplitterDistance = dataGridView.Size.Width+ 10;
+            splitContainer.SplitterDistance = dataGridView.Size.Width + 10;
+
+            // Load site templates from JSON file
+            try
+            {
+                string jsonPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sites.json");
+                if (!File.Exists(jsonPath))
+                {
+                    MessageBox.Show("sites.json not found. Please ensure the configuration file exists.", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                string json = File.ReadAllText(jsonPath);
+                var siteConfig = JsonSerializer.Deserialize<SiteConfig>(json);
+                if (siteConfig?.sites == null || !siteConfig.sites.Any())
+                {
+                    MessageBox.Show("No sites defined in sites.json.", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                siteTemplates = siteConfig.sites.ToDictionary(s => s.name, s => s.urlTemplate);
+
+                // Dynamically create tab pages and WebView2 controls
+                tabControl.Controls.Clear();
+                foreach (var site in siteConfig.sites)
+                {
+                    var tabPage = new TabPage
+                    {
+                        Name = $"tabPage{site.name.Replace(" ", "")}",
+                        Text = site.name,
+                        Padding = new Padding(3),
+                        UseVisualStyleBackColor = true
+                    };
+
+                    var webView = new WebView2
+                    {
+                        Name = $"webView{site.name.Replace(" ", "")}",
+                        AllowExternalDrop = true,
+                        CreationProperties = null,
+                        DefaultBackgroundColor = Color.White,
+                        Dock = DockStyle.Fill,
+                        Location = new Point(3, 3),
+                        ZoomFactor = 1D
+                    };
+
+                    tabPage.Controls.Add(webView);
+                    tabControl.Controls.Add(tabPage);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to load sites.json: {ex.Message}", "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             // Check if WebView2 Runtime is available
             try
             {
@@ -199,7 +250,6 @@ namespace AStockDataClient
                 else
                 {
                     Console.WriteLine($"WebView2 Runtime version: {webView2Version}");
-                    // Create a single shared environment (no proxy set)
                     sharedEnvironment = await CoreWebView2Environment.CreateAsync();
                     Console.WriteLine("Shared WebView2 environment created successfully");
                 }
@@ -210,6 +260,7 @@ namespace AStockDataClient
                 Console.WriteLine($"WebView2 Runtime check exception: {ex}");
             }
         }
+
         private void Form1_Resize(object sender, EventArgs e)
         {
             splitContainer.SplitterDistance = dataGridView.Size.Width + 10;
@@ -219,21 +270,24 @@ namespace AStockDataClient
         {
             try
             {
-                if (webView.CoreWebView2 == null)
+                //lock (webViewLock)
                 {
-                    if (!webView.IsHandleCreated)
-                        webView.CreateControl();
+                    if (webView.CoreWebView2 == null)
+                    {
+                        if (!webView.IsHandleCreated)
+                            webView.CreateControl();
 
-                    await webView.EnsureCoreWebView2Async(sharedEnvironment);
+                        await webView.EnsureCoreWebView2Async(sharedEnvironment);
 
-                    webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 ..."; // UA可自定义
-                    webView.CoreWebView2.Settings.IsScriptEnabled = true;
-                    webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
+                        webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+                        webView.CoreWebView2.Settings.IsScriptEnabled = true;
+                        webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
+                    }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}");
+                MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}", "WebView2 Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 throw;
             }
         }
@@ -536,7 +590,6 @@ namespace AStockDataClient
                     row["name"] = reader.IsDBNull(1) ? DBNull.Value : reader.GetString(1);
                     row["trade_date"] = reader.IsDBNull(2) ? DBNull.Value : reader.GetDateTime(2);
 
-                    // Handle NaN for numeric columns
                     try
                     {
                         row["glue6_pct"] = reader.IsDBNull(3) ? DBNull.Value : reader.GetDecimal(3);
@@ -720,7 +773,7 @@ namespace AStockDataClient
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load web {ex}");
+                MessageBox.Show($"Failed to load web page: {ex.Message}", "WebView Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
             }
         }

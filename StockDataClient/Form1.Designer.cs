@@ -1,6 +1,4 @@
-﻿using Microsoft.Web.WebView2.WinForms;
-
-namespace AStockDataClient
+﻿namespace AStockDataClient
 {
     partial class Form1
     {
@@ -61,16 +59,6 @@ namespace AStockDataClient
             textBoxTsCode = new TextBox();
             labelTsCode = new Label();
             tabControl = new TabControl();
-            tabPageTradingView = new TabPage();
-            webViewTradingView = new WebView2();
-            tabPageTDX = new TabPage();
-            webViewTDX = new WebView2();
-            tabPageTHS = new TabPage();
-            webViewTHS = new WebView2();
-            tabPageWenCai = new TabPage();
-            webViewWenCai = new WebView2();
-            tabPageSaoLei = new TabPage();
-            webViewSaoLei = new WebView2();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             groupBoxConditions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).BeginInit();
@@ -81,16 +69,6 @@ namespace AStockDataClient
             splitContainer.SuspendLayout();
             panelTempInput.SuspendLayout();
             tabControl.SuspendLayout();
-            tabPageTradingView.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)webViewTradingView).BeginInit();
-            tabPageTDX.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)webViewTDX).BeginInit();
-            tabPageTHS.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)webViewTHS).BeginInit();
-            tabPageWenCai.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)webViewWenCai).BeginInit();
-            tabPageSaoLei.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)webViewSaoLei).BeginInit();
             SuspendLayout();
             // 
             // buttonTestConnection
@@ -397,132 +375,12 @@ namespace AStockDataClient
             // 
             // tabControl
             // 
-            tabControl.Controls.Add(tabPageTradingView);
-            tabControl.Controls.Add(tabPageTDX);
-            tabControl.Controls.Add(tabPageTHS);
-            tabControl.Controls.Add(tabPageWenCai);
-            tabControl.Controls.Add(tabPageSaoLei);
             tabControl.Dock = DockStyle.Fill;
             tabControl.Location = new Point(0, 0);
             tabControl.Name = "tabControl";
             tabControl.SelectedIndex = 0;
             tabControl.Size = new Size(1417, 934);
             tabControl.TabIndex = 0;
-            // 
-            // tabPageTradingView
-            // 
-            tabPageTradingView.Controls.Add(webViewTradingView);
-            tabPageTradingView.Location = new Point(4, 26);
-            tabPageTradingView.Name = "tabPageTradingView";
-            tabPageTradingView.Padding = new Padding(3);
-            tabPageTradingView.Size = new Size(1409, 904);
-            tabPageTradingView.TabIndex = 0;
-            tabPageTradingView.Text = "TradingView";
-            tabPageTradingView.UseVisualStyleBackColor = true;
-            // 
-            // webViewTradingView
-            // 
-            webViewTradingView.AllowExternalDrop = true;
-            webViewTradingView.CreationProperties = null;
-            webViewTradingView.DefaultBackgroundColor = Color.White;
-            webViewTradingView.Dock = DockStyle.Fill;
-            webViewTradingView.Location = new Point(3, 3);
-            webViewTradingView.Name = "webViewTradingView";
-            webViewTradingView.Size = new Size(1403, 898);
-            webViewTradingView.TabIndex = 0;
-            webViewTradingView.ZoomFactor = 1D;
-            // 
-            // tabPageTDX
-            // 
-            tabPageTDX.Controls.Add(webViewTDX);
-            tabPageTDX.Location = new Point(4, 26);
-            tabPageTDX.Name = "tabPageTDX";
-            tabPageTDX.Padding = new Padding(3);
-            tabPageTDX.Size = new Size(1409, 817);
-            tabPageTDX.TabIndex = 1;
-            tabPageTDX.Text = "TDX";
-            tabPageTDX.UseVisualStyleBackColor = true;
-            // 
-            // webViewTDX
-            // 
-            webViewTDX.AllowExternalDrop = true;
-            webViewTDX.CreationProperties = null;
-            webViewTDX.DefaultBackgroundColor = Color.White;
-            webViewTDX.Dock = DockStyle.Fill;
-            webViewTDX.Location = new Point(3, 3);
-            webViewTDX.Name = "webViewTDX";
-            webViewTDX.Size = new Size(1403, 811);
-            webViewTDX.TabIndex = 0;
-            webViewTDX.ZoomFactor = 1D;
-            // 
-            // tabPageTHS
-            // 
-            tabPageTHS.Controls.Add(webViewTHS);
-            tabPageTHS.Location = new Point(4, 26);
-            tabPageTHS.Name = "tabPageTHS";
-            tabPageTHS.Padding = new Padding(3);
-            tabPageTHS.Size = new Size(1409, 817);
-            tabPageTHS.TabIndex = 2;
-            tabPageTHS.Text = "THS F10";
-            tabPageTHS.UseVisualStyleBackColor = true;
-            // 
-            // webViewTHS
-            // 
-            webViewTHS.AllowExternalDrop = true;
-            webViewTHS.CreationProperties = null;
-            webViewTHS.DefaultBackgroundColor = Color.White;
-            webViewTHS.Dock = DockStyle.Fill;
-            webViewTHS.Location = new Point(3, 3);
-            webViewTHS.Name = "webViewTHS";
-            webViewTHS.Size = new Size(1403, 811);
-            webViewTHS.TabIndex = 0;
-            webViewTHS.ZoomFactor = 1D;
-            // 
-            // tabPageWenCai
-            // 
-            tabPageWenCai.Controls.Add(webViewWenCai);
-            tabPageWenCai.Location = new Point(4, 26);
-            tabPageWenCai.Name = "tabPageWenCai";
-            tabPageWenCai.Padding = new Padding(3);
-            tabPageWenCai.Size = new Size(1409, 817);
-            tabPageWenCai.TabIndex = 2;
-            tabPageWenCai.Text = "WenCai";
-            tabPageWenCai.UseVisualStyleBackColor = true;
-            // 
-            // webViewWenCai
-            // 
-            webViewWenCai.AllowExternalDrop = true;
-            webViewWenCai.CreationProperties = null;
-            webViewWenCai.DefaultBackgroundColor = Color.White;
-            webViewWenCai.Dock = DockStyle.Fill;
-            webViewWenCai.Location = new Point(3, 3);
-            webViewWenCai.Name = "webViewWenCai";
-            webViewWenCai.Size = new Size(1403, 811);
-            webViewWenCai.TabIndex = 0;
-            webViewWenCai.ZoomFactor = 1D;
-            // 
-            // tabPageSaoLei
-            // 
-            tabPageSaoLei.Controls.Add(webViewSaoLei);
-            tabPageSaoLei.Location = new Point(4, 26);
-            tabPageSaoLei.Name = "tabPageSaoLei";
-            tabPageSaoLei.Padding = new Padding(3);
-            tabPageSaoLei.Size = new Size(1409, 817);
-            tabPageSaoLei.TabIndex = 2;
-            tabPageSaoLei.Text = "SaoLei";
-            tabPageSaoLei.UseVisualStyleBackColor = true;
-            // 
-            // webViewSaoLei
-            // 
-            webViewSaoLei.AllowExternalDrop = true;
-            webViewSaoLei.CreationProperties = null;
-            webViewSaoLei.DefaultBackgroundColor = Color.White;
-            webViewSaoLei.Dock = DockStyle.Fill;
-            webViewSaoLei.Location = new Point(3, 3);
-            webViewSaoLei.Name = "webViewSaoLei";
-            webViewSaoLei.Size = new Size(1403, 811);
-            webViewSaoLei.TabIndex = 0;
-            webViewSaoLei.ZoomFactor = 1D;
             // 
             // Form1
             // 
@@ -546,16 +404,6 @@ namespace AStockDataClient
             panelTempInput.ResumeLayout(false);
             panelTempInput.PerformLayout();
             tabControl.ResumeLayout(false);
-            tabPageTradingView.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)webViewTradingView).EndInit();
-            tabPageTDX.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)webViewTDX).EndInit();
-            tabPageTHS.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)webViewTHS).EndInit();
-            tabPageWenCai.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)webViewWenCai).EndInit();
-            tabPageSaoLei.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)webViewSaoLei).EndInit();
             ResumeLayout(false);
         }
 
@@ -592,15 +440,5 @@ namespace AStockDataClient
         private TextBox textBoxTsCode;
         private Button buttonTestLoad;
         private TabControl tabControl;
-        private TabPage tabPageTradingView;
-        private WebView2 webViewTradingView;
-        private TabPage tabPageTDX;
-        private WebView2 webViewTDX;
-        private TabPage tabPageTHS;
-        private WebView2 webViewTHS;
-        private TabPage tabPageWenCai;
-        private WebView2 webViewWenCai;
-        private TabPage tabPageSaoLei;
-        private WebView2 webViewSaoLei;
     }
 }
