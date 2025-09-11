@@ -26,7 +26,7 @@ namespace StockDataClient
         {
             double debtScore = debtRatio < 40 ? 100 : (debtRatio < 60 ? 70 : 50);  // 低负债高分
             double profitScore = netProfitRatio > 10 ? 100 : (netProfitRatio > 5 ? 80 : 50);  // 高净利润率高分
-            double peScore = (peTtm >= 10 && peTtm <= 30) ? 100 : (peTtm < 10 ? 80 : 50);  // 合理PE高分
+            double peScore = peTtm <= 0 ? 20 : (peTtm >= 10 && peTtm <= 30) ? 100 : (peTtm < 10 ? 80 : 50);  // 合理PE高分
             return (debtScore + profitScore + peScore) / 3;  // 加权平均
         }
 

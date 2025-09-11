@@ -748,7 +748,16 @@ namespace StockDataClient
                     string industryDetail = reader.IsDBNull(reader.GetOrdinal("industry_detail")) ? "" : reader.GetString(reader.GetOrdinal("industry_detail"));
                     int listedDays = reader.IsDBNull(reader.GetOrdinal("listed_days")) ? 0 : reader.GetInt32(reader.GetOrdinal("listed_days"));
                     int limitUpDays = reader.IsDBNull(reader.GetOrdinal("limit_up_days")) ? 0 : reader.GetInt32(reader.GetOrdinal("limit_up_days"));
-                    decimal peTtm = reader.IsDBNull(reader.GetOrdinal("pe_ttm")) ? 100 : reader.GetDecimal(reader.GetOrdinal("pe_ttm"));
+                    decimal peTtm = -1;
+                    try
+                    {
+                        peTtm = reader.IsDBNull(reader.GetOrdinal("pe_ttm")) ? -1 : reader.GetDecimal(reader.GetOrdinal("pe_ttm"));
+                    }
+                    catch (InvalidCastException)
+                    {
+                    }
+
+
                     decimal close = reader.IsDBNull(reader.GetOrdinal("close")) ? 0 : reader.GetDecimal(reader.GetOrdinal("close"));
                     int addCount = reader.IsDBNull(reader.GetOrdinal("add_count")) ? 0 : reader.GetInt32(reader.GetOrdinal("add_count"));
                     int minusCount = reader.IsDBNull(reader.GetOrdinal("minus_count")) ? 0 : reader.GetInt32(reader.GetOrdinal("minus_count"));

@@ -54,12 +54,12 @@
             labelHost = new Label();
             textBoxHost = new TextBox();
             splitContainer = new SplitContainer();
+            panel1 = new Panel();
             panelTempInput = new Panel();
             buttonTestLoad = new Button();
             textBoxTsCode = new TextBox();
             labelTsCode = new Label();
             tabControl = new TabControl();
-            panel1 = new Panel();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             groupBoxConditions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).BeginInit();
@@ -83,23 +83,23 @@
             // 
             // dateTimePickerStart
             // 
+            dateTimePickerStart.CustomFormat = "yyyy-MM-dd";
+            dateTimePickerStart.Format = DateTimePickerFormat.Custom;
             dateTimePickerStart.Location = new Point(59, 63);
             dateTimePickerStart.Name = "dateTimePickerStart";
             dateTimePickerStart.Size = new Size(176, 23);
             dateTimePickerStart.TabIndex = 1;
-            dateTimePickerStart.Value = DateTime.Now;
-            dateTimePickerStart.Format = DateTimePickerFormat.Custom;
-            dateTimePickerStart.CustomFormat = "yyyy-MM-dd";
+            dateTimePickerStart.Value = new DateTime(2025, 9, 11, 14, 18, 7, 75);
             // 
             // dateTimePickerEnd
             // 
+            dateTimePickerEnd.CustomFormat = "yyyy-MM-dd";
+            dateTimePickerEnd.Format = DateTimePickerFormat.Custom;
             dateTimePickerEnd.Location = new Point(349, 63);
             dateTimePickerEnd.Name = "dateTimePickerEnd";
             dateTimePickerEnd.Size = new Size(176, 23);
             dateTimePickerEnd.TabIndex = 2;
-            dateTimePickerEnd.Value = DateTime.Now;
-            dateTimePickerEnd.Format = DateTimePickerFormat.Custom;
-            dateTimePickerEnd.CustomFormat = "yyyy-MM-dd";
+            dateTimePickerEnd.Value = new DateTime(2025, 9, 11, 14, 18, 7, 77);
             // 
             // buttonLoadData
             // 
@@ -123,7 +123,7 @@
             // progressBar
             // 
             progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            progressBar.Location = new Point(10, 632);
+            progressBar.Location = new Point(10, 804);
             progressBar.Name = "progressBar";
             progressBar.Size = new Size(892, 10);
             progressBar.TabIndex = 5;
@@ -339,9 +339,16 @@
             // splitContainer.Panel2
             // 
             splitContainer.Panel2.Controls.Add(tabControl);
-            splitContainer.Size = new Size(2328, 1182);
+            splitContainer.Size = new Size(2328, 1354);
             splitContainer.SplitterDistance = 907;
             splitContainer.TabIndex = 10;
+            // 
+            // panel1
+            // 
+            panel1.Location = new Point(10, 888);
+            panel1.Name = "panel1";
+            panel1.Size = new Size(892, 469);
+            panel1.TabIndex = 11;
             // 
             // panelTempInput
             // 
@@ -386,28 +393,21 @@
             tabControl.Location = new Point(0, 0);
             tabControl.Name = "tabControl";
             tabControl.SelectedIndex = 0;
-            tabControl.Size = new Size(1417, 1182);
+            tabControl.Size = new Size(1417, 1354);
             tabControl.TabIndex = 0;
             tabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
-            // 
-            // panel1
-            // 
-            panel1.Location = new Point(10, 888);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(892, 291);
-            panel1.TabIndex = 11;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(2328, 1182);
+            ClientSize = new Size(2328, 1354);
             Controls.Add(splitContainer);
             Name = "Form1";
             Text = "StockDataClient";
-            Load += Form1_Load;
-            Resize += Form1_Resize; // Respond to window resize
             WindowState = FormWindowState.Maximized;
+            Load += Form1_Load;
+            Resize += Form1_Resize;
             ((System.ComponentModel.ISupportInitialize)dataGridView).EndInit();
             groupBoxConditions.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).EndInit();
