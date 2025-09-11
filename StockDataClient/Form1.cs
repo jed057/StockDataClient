@@ -1,7 +1,14 @@
+using LiveChartsCore;
+using LiveChartsCore.Drawing;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.VisualElements;
+using LiveChartsCore.SkiaSharpView.WinForms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Npgsql;
 using NpgsqlTypes;
+using SkiaSharp;
 using System.ComponentModel;
 using System.Data;
 using System.Text.Json;
@@ -11,8 +18,7 @@ namespace StockDataClient
 {
     public partial class Form1 : Form
     {
-        private const int Panel1FixedWidth = 800; // Fixed width for Panel1
-        private readonly BackgroundWorker backgroundWorker;
+        private BackgroundWorker backgroundWorker;
         private string connectionString;
         private string lastTsCode; // Store the last selected stock code
         private CoreWebView2Environment sharedEnvironment; // Single shared environment
@@ -21,82 +27,19 @@ namespace StockDataClient
         private Dictionary<string, string> tableAliases; // Loaded from database.json
         private Dictionary<string, Dictionary<string, string>> fieldTypes; // Loaded from database.json
         private List<string> tableNames; // Loaded from database.json
+        private PolarChart polarChart;
 
         public Form1()
         {
             InitializeComponent();
-            this.Resize += Form1_Resize; // Respond to window resize
 
-            backgroundWorker = new BackgroundWorker();
-            backgroundWorker.DoWork += BackgroundWorker_DoWork;
-            backgroundWorker.RunWorkerCompleted += BackgroundWorker_RunWorkerCompleted;
-            this.WindowState = FormWindowState.Maximized;
+            InitializePolarChart();
 
-            // DataGridView settings
-            dataGridView.RowHeadersVisible = false;
-            dataGridView.ReadOnly = true;
-            dataGridView.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dataGridView.AllowUserToAddRows = false;
-            dataGridView.AllowUserToResizeRows = false;
-            dataGridView.SelectionChanged += DataGridView_SelectionChanged;
+            InitializeDataGridView();
 
-            // Conditions DGV settings
-            var logicCol = new DataGridViewComboBoxColumn
-            {
-                Name = "Logic",
-                HeaderText = "Logical Operator",
-                DataSource = new string[] { "", "AND", "OR" },
-                FlatStyle = FlatStyle.Flat
-            };
-            var tableCol = new DataGridViewComboBoxColumn
-            {
-                Name = "Table",
-                HeaderText = "Table",
-                FlatStyle = FlatStyle.Flat
-            };
-            var fieldCol = new DataGridViewComboBoxColumn
-            {
-                Name = "Field",
-                HeaderText = "Field",
-                FlatStyle = FlatStyle.Flat
-            };
-            var opCol = new DataGridViewComboBoxColumn
-            {
-                Name = "Op",
-                HeaderText = "Operator",
-                DataSource = new string[] { ">", "<", ">=", "<=", "=", "LIKE" },
-                FlatStyle = FlatStyle.Flat
-            };
-            var valueCol = new DataGridViewTextBoxColumn
-            {
-                Name = "Value",
-                HeaderText = "Value"
-            };
-
-            conditionsDGV.Columns.Add(logicCol);
-            conditionsDGV.Columns.Add(tableCol);
-            conditionsDGV.Columns.Add(fieldCol);
-            conditionsDGV.Columns.Add(opCol);
-            conditionsDGV.Columns.Add(valueCol);
-
-            conditionsDGV.RowHeadersVisible = false;
-            conditionsDGV.CellValueChanged += ConditionsDGV_CellValueChanged;
-            conditionsDGV.AllowUserToAddRows = false;
-            conditionsDGV.AllowUserToResizeRows = false;
-            conditionsDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-
-            // Default dates
-            dateTimePickerStart.Value = DateTime.Now;
-            dateTimePickerEnd.Value = DateTime.Now;
-
-            // Format date pickers
-            dateTimePickerStart.Format = DateTimePickerFormat.Custom;
-            dateTimePickerStart.CustomFormat = "yyyy-MM-dd";
-            dateTimePickerEnd.Format = DateTimePickerFormat.Custom;
-            dateTimePickerEnd.CustomFormat = "yyyy-MM-dd";
-
-            // TabControl event
-            tabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
+            InitializeConditionsDGV();
+            
+            InitializeBackgroundWork();
         }
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -166,7 +109,7 @@ namespace StockDataClient
                     {
                         Name = $"tabPage{site.Name.Replace(" ", "")}",
                         Text = site.Name,
-                        Padding = new Padding(3),
+                        Padding = new System.Windows.Forms.Padding(3),
                         UseVisualStyleBackColor = true
                     };
 
@@ -218,30 +161,78 @@ namespace StockDataClient
             splitContainer.SplitterDistance = dataGridView.Size.Width + 10;
         }
 
-        private async Task InitializeWebView2(WebView2 webView)
+        #region DataGridView code
+        private void InitializeDataGridView()
         {
-            try
-            {
-                //lock (webViewLock)
-                {
-                    if (webView.CoreWebView2 == null)
-                    {
-                        if (!webView.IsHandleCreated)
-                            webView.CreateControl();
+            // DataGridView settings
+            dataGridView.RowHeadersVisible = false;
+            dataGridView.ReadOnly = true;
+            dataGridView.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dataGridView.AllowUserToAddRows = false;
+            dataGridView.AllowUserToResizeRows = false;
+            dataGridView.SelectionChanged += DataGridView_SelectionChanged;
+        }
 
-                        await webView.EnsureCoreWebView2Async(sharedEnvironment);
+        private async void DataGridView_SelectionChanged(object sender, EventArgs e)
+        {
+            if (dataGridView.SelectedRows.Count == 0) return;
+            string tsCode = dataGridView.SelectedRows[0].Cells["ts_code"].Value?.ToString();
+            if (string.IsNullOrEmpty(tsCode)) return;
+            tsCode = tsCode.Split('.').First();
+            lastTsCode = tsCode;
+            await LoadWebPagesForStock(tsCode);
+            await LoadPolarChartForStockAsync(tsCode);
+        }
+        #endregion
 
-                        webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-                        webView.CoreWebView2.Settings.IsScriptEnabled = true;
-                        webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
-                    }
-                }
-            }
-            catch (Exception ex)
+        #region Conditions code
+        private void InitializeConditionsDGV()
+        {
+            // Conditions DGV settings
+            var logicCol = new DataGridViewComboBoxColumn
             {
-                MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}", "WebView2 Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                throw;
-            }
+                Name = "Logic",
+                HeaderText = "Logical Operator",
+                DataSource = new string[] { "", "AND", "OR" },
+                FlatStyle = FlatStyle.Flat
+            };
+            var tableCol = new DataGridViewComboBoxColumn
+            {
+                Name = "Table",
+                HeaderText = "Table",
+                FlatStyle = FlatStyle.Flat
+            };
+            var fieldCol = new DataGridViewComboBoxColumn
+            {
+                Name = "Field",
+                HeaderText = "Field",
+                FlatStyle = FlatStyle.Flat
+            };
+            var opCol = new DataGridViewComboBoxColumn
+            {
+                Name = "Op",
+                HeaderText = "Operator",
+                DataSource = new string[] { ">", "<", ">=", "<=", "=", "LIKE" },
+                FlatStyle = FlatStyle.Flat
+            };
+            var valueCol = new DataGridViewTextBoxColumn
+            {
+                Name = "Value",
+                HeaderText = "Value"
+            };
+
+            conditionsDGV.Columns.Add(logicCol);
+            conditionsDGV.Columns.Add(tableCol);
+            conditionsDGV.Columns.Add(fieldCol);
+            conditionsDGV.Columns.Add(opCol);
+            conditionsDGV.Columns.Add(valueCol);
+
+            conditionsDGV.RowHeadersVisible = false;
+            conditionsDGV.CellValueChanged += ConditionsDGV_CellValueChanged;
+            conditionsDGV.AllowUserToAddRows = false;
+            conditionsDGV.AllowUserToResizeRows = false;
+            conditionsDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
         }
 
         private void ConditionsDGV_CellValueChanged(object sender, DataGridViewCellEventArgs e)
@@ -355,6 +346,7 @@ namespace StockDataClient
                 }
             }
         }
+        #endregion
 
         private void buttonTestConnection_Click(object sender, EventArgs e)
         {
@@ -398,7 +390,7 @@ namespace StockDataClient
             backgroundWorker.RunWorkerAsync();
         }
 
-        private void buttonTestLoad_Click(object sender, EventArgs e)
+        private async void buttonTestLoad_ClickAsync(object sender, EventArgs e)
         {
             string tsCode = textBoxTsCode.Text.Trim();
             if (string.IsNullOrEmpty(tsCode))
@@ -408,12 +400,22 @@ namespace StockDataClient
             }
 
             lastTsCode = tsCode;
-            LoadWebPagesForStock(tsCode);
+            await LoadWebPagesForStock(tsCode);
+            await LoadPolarChartForStockAsync(tsCode);
         }
 
         private string BuildConnectionString()
         {
             return $"Host={textBoxHost.Text};Port={textBoxPort.Text};Database={textBoxDatabase.Text};Username={textBoxUser.Text};Password={textBoxPassword.Text}";
+        }
+
+        #region Background work code
+        private void InitializeBackgroundWork()
+        {
+
+            backgroundWorker = new BackgroundWorker();
+            backgroundWorker.DoWork += BackgroundWorker_DoWork;
+            backgroundWorker.RunWorkerCompleted += BackgroundWorker_RunWorkerCompleted;
         }
 
         private void BackgroundWorker_DoWork(object sender, DoWorkEventArgs e)
@@ -659,15 +661,8 @@ namespace StockDataClient
             }
         }
 
-        private async void DataGridView_SelectionChanged(object sender, EventArgs e)
-        {
-            if (dataGridView.SelectedRows.Count == 0) return;
-            string tsCode = dataGridView.SelectedRows[0].Cells["ts_code"].Value?.ToString();
-            if (string.IsNullOrEmpty(tsCode)) return;
-            tsCode = tsCode.Split('.').First();
-            lastTsCode = tsCode;
-            await LoadWebPagesForStock(tsCode);
-        }
+        #endregion
+
 
         private async void TabControl_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -677,10 +672,9 @@ namespace StockDataClient
             if (webView != null)
             {
                 string siteKey = selectedTab.Text;
-                if (siteTemplates.TryGetValue(siteKey, out string template))
+                if (siteTemplates.TryGetValue(siteKey, out string? template))
                 {
-                    string exchange = Utils.GetTradingViewExchange(lastTsCode);
-                    string url = siteKey == "TradingView" ? string.Format(template, exchange + "%3A" + lastTsCode) : string.Format(template, lastTsCode);
+                    string url = siteKey == "TradingView" ? string.Format(template, lastTsCode.GetTradingViewCode()) : string.Format(template, lastTsCode);
                     await LoadWebView(webView, url);
                 }
             }
@@ -690,10 +684,227 @@ namespace StockDataClient
         {
             if (e.KeyChar == (char)Keys.Enter)
             {
-                buttonTestLoad_Click(sender, e);
+                buttonTestLoad_ClickAsync(sender, e);
             }
         }
 
+
+
+        #region PolarChart code
+        private async Task<StockScore> GetStockDataAndScore(string tsCode, DateTime tradeDate)
+        {
+            try
+            {
+                connectionString = BuildConnectionString();
+
+                string sql = @"SELECT 
+                                t1.glue6_pct, 
+                                t1.turnover_per_volatility_90, 
+                                t1.volatility_90, 
+                                t1.poc, 
+                                t1.vwap, 
+                                t4.vol, 
+                                t1.volume_30, 
+                                t2.debt_ratio, 
+                                t2.net_profit_ratio, 
+                                t2.industry_detail, 
+                                t2.listed_days, 
+                                t2.limit_up_days, 
+                                t3.pe_ttm, 
+                                t4.close, 
+                                t5.add_count, 
+                                t5.minus_count
+                            FROM daily_key_tech_factors t1
+                            INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code AND t1.trade_date = t2.trade_date
+                            INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code AND t1.trade_date = t3.trade_date
+                            INNER JOIN daily_hfq_kline_data t4 ON t1.ts_code = t4.ts_code AND t1.trade_date = t4.trade_date
+                            INNER JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code AND t1.trade_date = t5.trade_date
+                            WHERE t1.ts_code = @ts_code AND t1.trade_date = @trade_date;";
+
+                using var conn = new NpgsqlConnection(connectionString);
+                conn.Open();
+                using var cmd = new NpgsqlCommand(sql, conn);
+
+                var parameters = new List<NpgsqlParameter>
+                {
+                    new NpgsqlParameter("@ts_code", NpgsqlDbType.Text) { Value = tsCode.GetTsCode() },
+                    new NpgsqlParameter("@trade_date", NpgsqlDbType.Date) { Value = tradeDate.Date }
+                };
+                cmd.Parameters.AddRange(parameters.ToArray());
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    // 提取字段（处理 DBNull）
+                    decimal glue6Pct = reader.IsDBNull(reader.GetOrdinal("glue6_pct")) ? 0 : reader.GetDecimal(reader.GetOrdinal("glue6_pct"));
+                    decimal turnoverPerVolatility90 = reader.IsDBNull(reader.GetOrdinal("turnover_per_volatility_90")) ? 0 : reader.GetDecimal(reader.GetOrdinal("turnover_per_volatility_90"));
+                    decimal volatility90 = reader.IsDBNull(reader.GetOrdinal("volatility_90")) ? 0 : reader.GetDecimal(reader.GetOrdinal("volatility_90"));
+                    decimal poc = reader.IsDBNull(reader.GetOrdinal("poc")) ? 0 : reader.GetDecimal(reader.GetOrdinal("poc"));
+                    decimal vwap = reader.IsDBNull(reader.GetOrdinal("vwap")) ? 0 : reader.GetDecimal(reader.GetOrdinal("vwap"));
+                    decimal vol = reader.IsDBNull(reader.GetOrdinal("vol")) ? 0 : reader.GetDecimal(reader.GetOrdinal("vol"));
+                    decimal volume30 = reader.IsDBNull(reader.GetOrdinal("volume_30")) ? 0 : reader.GetDecimal(reader.GetOrdinal("volume_30"));
+                    decimal debtRatio = reader.IsDBNull(reader.GetOrdinal("debt_ratio")) ? 50 : reader.GetDecimal(reader.GetOrdinal("debt_ratio"));
+                    decimal netProfitRatio = reader.IsDBNull(reader.GetOrdinal("net_profit_ratio")) ? 0 : reader.GetDecimal(reader.GetOrdinal("net_profit_ratio"));
+                    string industryDetail = reader.IsDBNull(reader.GetOrdinal("industry_detail")) ? "" : reader.GetString(reader.GetOrdinal("industry_detail"));
+                    int listedDays = reader.IsDBNull(reader.GetOrdinal("listed_days")) ? 0 : reader.GetInt32(reader.GetOrdinal("listed_days"));
+                    int limitUpDays = reader.IsDBNull(reader.GetOrdinal("limit_up_days")) ? 0 : reader.GetInt32(reader.GetOrdinal("limit_up_days"));
+                    decimal peTtm = reader.IsDBNull(reader.GetOrdinal("pe_ttm")) ? 100 : reader.GetDecimal(reader.GetOrdinal("pe_ttm"));
+                    decimal close = reader.IsDBNull(reader.GetOrdinal("close")) ? 0 : reader.GetDecimal(reader.GetOrdinal("close"));
+                    int addCount = reader.IsDBNull(reader.GetOrdinal("add_count")) ? 0 : reader.GetInt32(reader.GetOrdinal("add_count"));
+                    int minusCount = reader.IsDBNull(reader.GetOrdinal("minus_count")) ? 0 : reader.GetInt32(reader.GetOrdinal("minus_count"));
+
+                    var evaluator = new StockEvaluator();
+                    var score = new StockScore
+                    {
+                        FundamentalStability = evaluator.CalculateFundamentalStability(debtRatio, netProfitRatio, peTtm),
+                        SectorPotential = evaluator.CalculateSectorPotential(addCount, minusCount, industryDetail, listedDays),
+                        TechnicalExplosiveness = evaluator.CalculateTechnicalExplosiveness(glue6Pct, poc, vwap, close),
+                        StockActivity = evaluator.CalculateStockActivity(turnoverPerVolatility90, limitUpDays, volatility90, vol, volume30)
+                    };
+                    return score;
+                }
+                return new StockScore { /* 默认50 */ };
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"get stock data and score exception {ex}");
+                return new StockScore { /* 默认50 */ };
+            }
+        }
+
+        
+
+        private async Task LoadPolarChartForStockAsync(string tsCode)
+        {
+            // Update spider chart with fake data for testing
+            var score = await GetStockDataAndScore(tsCode, dateTimePickerEnd.Value);
+            UpdatePolarChart(tsCode, score);
+        }
+        private void InitializePolarChart()
+        {
+            // 初始化 PolarChart
+            polarChart = new PolarChart
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                TooltipTextPaint = new SolidColorPaint(SKColors.Black)
+                {
+                    SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei") // 提示框支持中文
+                }
+            };
+            panel1.Controls.Add(polarChart);
+            LiveCharts.Configure(config => config.AddSkiaSharp().AddDefaultMappers());
+
+            // 初始化空图表，避免默认数字
+            polarChart.Series = new ISeries[0];
+            polarChart.AngleAxes = new PolarAxis[]
+            {
+                new PolarAxis
+                {
+                    Labels = new string[0],
+                    IsVisible = false, // 隐藏初始标签
+                    LabelsPaint = new SolidColorPaint(SKColors.Black)
+                    {
+                        SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei")
+                    },
+                    TextSize = 12
+                }
+            };
+            polarChart.RadiusAxes = new PolarAxis[]
+            {
+                new PolarAxis
+                {
+                    MinLimit = 0,
+                    MaxLimit = 100,
+                    IsVisible = false, // 隐藏初始标签
+                    LabelsPaint = new SolidColorPaint(SKColors.Gray)
+                    {
+                        SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei")
+                    },
+                    TextSize = 10
+                }
+            };
+        }
+        private void UpdatePolarChart(string tsCode, StockScore score)
+        {
+            string[] dimensions = {
+                "基本面稳定性",
+                "板块潜力",
+                "形态爆发力",
+                "股性活跃度"
+            };
+
+            double[] scores = score.ToArray();
+
+            var series = new ISeries[]
+            {
+                new PolarLineSeries<double>
+                {
+                    Values = scores,
+                    Stroke = new SolidColorPaint(SKColors.Blue) { StrokeThickness = 2 },
+                    Fill = new SolidColorPaint(SKColors.Blue.WithAlpha(50)),
+                    GeometrySize = 10,
+                    LineSmoothness = 0,
+                    Name = tsCode
+                }
+            };
+
+            var angleAxes = new PolarAxis[]
+            {
+                new PolarAxis
+                {
+                    Labels = dimensions,
+                    LabelsRotation = LiveCharts.TangentAngle,
+                    LabelsBackground = LvcColor.Empty, // 修复为 LvcColor
+                    LabelsPaint = new SolidColorPaint(SKColors.Black)
+                    {
+                        SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei")
+                    },
+                    TextSize = 12,
+                    IsVisible = true // 显示定义的标签
+                }
+            };
+
+            var radiusAxes = new PolarAxis[]
+            {
+                new PolarAxis
+                {
+                    MinLimit = 0,
+                    MaxLimit = 100,
+                    Labeler = value => value.ToString("N0"),
+                    LabelsBackground = LvcColor.Empty, // 修复为 LvcColor
+                    LabelsPaint = new SolidColorPaint(SKColors.Gray)
+                    {
+                        SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei")
+                    },
+                    TextSize = 10,
+                    IsVisible = false // 显示半径轴标签
+                }
+            };
+
+            polarChart.Series = series;
+            polarChart.AngleAxes = angleAxes;
+            polarChart.RadiusAxes = radiusAxes;
+            polarChart.Title = new LabelVisual
+            {
+                Text = $"股票评分: {tsCode}",
+                TextSize = 16,
+                Paint = new SolidColorPaint(SKColors.Black)
+                {
+                    SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei")
+                },
+                Padding = new LiveChartsCore.Drawing.Padding(10)
+            };
+            polarChart.TooltipTextPaint = new SolidColorPaint(SKColors.Black)
+            {
+                SKTypeface = SKTypeface.FromFamilyName("Microsoft YaHei") // 提示框支持中文
+            };
+
+            polarChart.Invalidate();
+        }
+        #endregion
+
+        #region WebView2 Code
         private async Task LoadWebPagesForStock(string tsCode)
         {
             var selectedTab = tabControl.SelectedTab;
@@ -703,19 +914,45 @@ namespace StockDataClient
                 string siteKey = selectedTab.Text;
                 if (siteTemplates.TryGetValue(siteKey, out string template))
                 {
-                    string exchange = Utils.GetTradingViewExchange(tsCode);
-                    if (exchange == "unknown")
+                    string code = tsCode.GetTradingViewCode();
+                    if (code == "unknown")
                     {
                         MessageBox.Show($"Stock code {tsCode} is not a valid code.", "Invalid Code", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
-                    else if (exchange == "unsupported")
+                    else if (code == "unsupported")
                     {
                         MessageBox.Show($"Stock code {tsCode} is not a valid code for TradingView.", "Invalid Code", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
-                    string url = siteKey == "TradingView" ? string.Format(template, exchange + "%3A" + tsCode) : string.Format(template, tsCode);
+                    string url = siteKey == "TradingView" ? string.Format(template, code) : string.Format(template, tsCode);
                     await LoadWebView(webView, url);
                 }
+            }
+        }
+
+        private async Task InitializeWebView2(WebView2 webView)
+        {
+            try
+            {
+                //lock (webViewLock)
+                {
+                    if (webView.CoreWebView2 == null)
+                    {
+                        if (!webView.IsHandleCreated)
+                            webView.CreateControl();
+
+                        await webView.EnsureCoreWebView2Async(sharedEnvironment);
+
+                        webView.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+                        webView.CoreWebView2.Settings.IsScriptEnabled = true;
+                        webView.CoreWebView2.Settings.IsWebMessageEnabled = true;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to initialize WebView2 ({webView.Name}): {ex.Message}", "WebView2 Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                throw;
             }
         }
 
@@ -740,5 +977,6 @@ namespace StockDataClient
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
             }
         }
+        #endregion
     }
 }

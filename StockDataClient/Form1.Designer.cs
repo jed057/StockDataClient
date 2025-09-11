@@ -59,6 +59,7 @@
             textBoxTsCode = new TextBox();
             labelTsCode = new Label();
             tabControl = new TabControl();
+            panel1 = new Panel();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             groupBoxConditions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).BeginInit();
@@ -68,7 +69,6 @@
             splitContainer.Panel2.SuspendLayout();
             splitContainer.SuspendLayout();
             panelTempInput.SuspendLayout();
-            tabControl.SuspendLayout();
             SuspendLayout();
             // 
             // buttonTestConnection
@@ -87,6 +87,9 @@
             dateTimePickerStart.Name = "dateTimePickerStart";
             dateTimePickerStart.Size = new Size(176, 23);
             dateTimePickerStart.TabIndex = 1;
+            dateTimePickerStart.Value = DateTime.Now;
+            dateTimePickerStart.Format = DateTimePickerFormat.Custom;
+            dateTimePickerStart.CustomFormat = "yyyy-MM-dd";
             // 
             // dateTimePickerEnd
             // 
@@ -94,6 +97,9 @@
             dateTimePickerEnd.Name = "dateTimePickerEnd";
             dateTimePickerEnd.Size = new Size(176, 23);
             dateTimePickerEnd.TabIndex = 2;
+            dateTimePickerEnd.Value = DateTime.Now;
+            dateTimePickerEnd.Format = DateTimePickerFormat.Custom;
+            dateTimePickerEnd.CustomFormat = "yyyy-MM-dd";
             // 
             // buttonLoadData
             // 
@@ -117,7 +123,7 @@
             // progressBar
             // 
             progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            progressBar.Location = new Point(10, 384);
+            progressBar.Location = new Point(10, 632);
             progressBar.Name = "progressBar";
             progressBar.Size = new Size(892, 10);
             progressBar.TabIndex = 5;
@@ -313,6 +319,7 @@
             // 
             // splitContainer.Panel1
             // 
+            splitContainer.Panel1.Controls.Add(panel1);
             splitContainer.Panel1.Controls.Add(buttonLoadConditions);
             splitContainer.Panel1.Controls.Add(buttonSaveConditions);
             splitContainer.Panel1.Controls.Add(buttonDeleteCondition);
@@ -332,7 +339,7 @@
             // splitContainer.Panel2
             // 
             splitContainer.Panel2.Controls.Add(tabControl);
-            splitContainer.Size = new Size(2328, 934);
+            splitContainer.Size = new Size(2328, 1182);
             splitContainer.SplitterDistance = 907;
             splitContainer.TabIndex = 10;
             // 
@@ -354,7 +361,7 @@
             buttonTestLoad.TabIndex = 2;
             buttonTestLoad.Text = "Query";
             buttonTestLoad.UseVisualStyleBackColor = true;
-            buttonTestLoad.Click += buttonTestLoad_Click;
+            buttonTestLoad.Click += buttonTestLoad_ClickAsync;
             // 
             // textBoxTsCode
             // 
@@ -379,18 +386,28 @@
             tabControl.Location = new Point(0, 0);
             tabControl.Name = "tabControl";
             tabControl.SelectedIndex = 0;
-            tabControl.Size = new Size(1417, 934);
+            tabControl.Size = new Size(1417, 1182);
             tabControl.TabIndex = 0;
+            tabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
+            // 
+            // panel1
+            // 
+            panel1.Location = new Point(10, 888);
+            panel1.Name = "panel1";
+            panel1.Size = new Size(892, 291);
+            panel1.TabIndex = 11;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(2328, 934);
+            ClientSize = new Size(2328, 1182);
             Controls.Add(splitContainer);
             Name = "Form1";
             Text = "StockDataClient";
             Load += Form1_Load;
+            Resize += Form1_Resize; // Respond to window resize
+            WindowState = FormWindowState.Maximized;
             ((System.ComponentModel.ISupportInitialize)dataGridView).EndInit();
             groupBoxConditions.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).EndInit();
@@ -403,7 +420,6 @@
             splitContainer.ResumeLayout(false);
             panelTempInput.ResumeLayout(false);
             panelTempInput.PerformLayout();
-            tabControl.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -440,5 +456,6 @@
         private TextBox textBoxTsCode;
         private Button buttonTestLoad;
         private TabControl tabControl;
+        private Panel panel1;
     }
 }
