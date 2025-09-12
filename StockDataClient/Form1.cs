@@ -793,22 +793,27 @@ namespace StockDataClient
                 connectionString = BuildConnectionString();
 
                 string sql = @"SELECT 
+                                t1.ts_code, 
+                                t2.name,
+                                t1.trade_date,
                                 t1.glue6_pct, 
                                 t1.turnover_per_volatility_90, 
-                                t1.volatility_90, 
+                                t1.ma250,
+                                t2.limit_up_days,
+                                t3.pe_ttm,
+                                t2.industry_detail,
+                                t3.total_mv,
+                                t2.listed_days,
                                 t1.poc, 
                                 t1.vwap, 
+                                t4.close, 
+                                t5.add_count, 
+                                t5.minus_count,
+                                t1.volatility_90, 
                                 t4.vol, 
                                 t1.volume_30, 
                                 t2.debt_ratio, 
-                                t2.net_profit_ratio, 
-                                t2.industry_detail, 
-                                t2.listed_days, 
-                                t2.limit_up_days, 
-                                t3.pe_ttm, 
-                                t4.close, 
-                                t5.add_count, 
-                                t5.minus_count
+                                t2.net_profit_ratio
                             FROM daily_key_tech_factors t1
                             INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code AND t1.trade_date = t2.trade_date
                             INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code AND t1.trade_date = t3.trade_date
@@ -817,7 +822,7 @@ namespace StockDataClient
                             WHERE t1.ts_code = @ts_code AND t1.trade_date = @trade_date;";
 
                 using var conn = new NpgsqlConnection(connectionString);
-                conn.Open();
+                await conn.OpenAsync();
                 using var cmd = new NpgsqlCommand(sql, conn);
 
                 var parameters = new List<NpgsqlParameter>
@@ -827,36 +832,33 @@ namespace StockDataClient
                 };
                 cmd.Parameters.AddRange(parameters.ToArray());
 
-                using var reader = cmd.ExecuteReader();
-                while (reader.Read())
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
                 {
                     // 提取字段（处理 DBNull）
-                    decimal glue6Pct = reader.IsDBNull(reader.GetOrdinal("glue6_pct")) ? 0 : reader.GetDecimal(reader.GetOrdinal("glue6_pct"));
-                    decimal turnoverPerVolatility90 = reader.IsDBNull(reader.GetOrdinal("turnover_per_volatility_90")) ? 0 : reader.GetDecimal(reader.GetOrdinal("turnover_per_volatility_90"));
-                    decimal volatility90 = reader.IsDBNull(reader.GetOrdinal("volatility_90")) ? 0 : reader.GetDecimal(reader.GetOrdinal("volatility_90"));
-                    decimal poc = reader.IsDBNull(reader.GetOrdinal("poc")) ? 0 : reader.GetDecimal(reader.GetOrdinal("poc"));
-                    decimal vwap = reader.IsDBNull(reader.GetOrdinal("vwap")) ? 0 : reader.GetDecimal(reader.GetOrdinal("vwap"));
-                    decimal vol = reader.IsDBNull(reader.GetOrdinal("vol")) ? 0 : reader.GetDecimal(reader.GetOrdinal("vol"));
-                    decimal volume30 = reader.IsDBNull(reader.GetOrdinal("volume_30")) ? 0 : reader.GetDecimal(reader.GetOrdinal("volume_30"));
-                    decimal debtRatio = reader.IsDBNull(reader.GetOrdinal("debt_ratio")) ? 50 : reader.GetDecimal(reader.GetOrdinal("debt_ratio"));
-                    decimal netProfitRatio = reader.IsDBNull(reader.GetOrdinal("net_profit_ratio")) ? 0 : reader.GetDecimal(reader.GetOrdinal("net_profit_ratio"));
-                    string industryDetail = reader.IsDBNull(reader.GetOrdinal("industry_detail")) ? "" : reader.GetString(reader.GetOrdinal("industry_detail"));
-                    int listedDays = reader.IsDBNull(reader.GetOrdinal("listed_days")) ? 0 : reader.GetInt32(reader.GetOrdinal("listed_days"));
-                    int limitUpDays = reader.IsDBNull(reader.GetOrdinal("limit_up_days")) ? 0 : reader.GetInt32(reader.GetOrdinal("limit_up_days"));
-                    decimal peTtm = -1;
-                    try
-                    {
-                        peTtm = reader.IsDBNull(reader.GetOrdinal("pe_ttm")) ? -1 : reader.GetDecimal(reader.GetOrdinal("pe_ttm"));
-                    }
-                    catch (InvalidCastException)
-                    {
-                    }
+                    string dbTsCode = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+                    string name = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                    DateTime dbTradeDate = reader.IsDBNull(2) ? DateTime.MinValue : reader.GetDateTime(2);
+                    decimal glue6Pct = reader.IsDBNull(3) ? 0 : reader.GetDecimal(3);
+                    decimal turnoverPerVolatility90 = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4);
+                    decimal ma250 = reader.IsDBNull(5) ? 0 : reader.GetDecimal(5);
+                    int limitUpDays = reader.IsDBNull(6) ? 0 : reader.GetInt32(6);
+                    decimal peTtm = reader.IsDBNull(7) ? -1 : reader.GetDecimal(7);
+                    string industryDetail = reader.IsDBNull(8) ? string.Empty : reader.GetString(8);
+                    decimal totalMv = reader.IsDBNull(9) ? 0 : reader.GetDecimal(9);
+                    int listedDays = reader.IsDBNull(10) ? 0 : reader.GetInt32(10);
+                    decimal poc = reader.IsDBNull(11) ? 0 : reader.GetDecimal(11);
+                    decimal vwap = reader.IsDBNull(12) ? 0 : reader.GetDecimal(12);
+                    decimal close = reader.IsDBNull(13) ? 0 : reader.GetDecimal(13);
+                    int addCount = reader.IsDBNull(14) ? 0 : reader.GetInt32(14);
+                    int minusCount = reader.IsDBNull(15) ? 0 : reader.GetInt32(15);
+                    decimal volatility90 = reader.IsDBNull(16) ? 0 : reader.GetDecimal(16);
+                    decimal vol = reader.IsDBNull(17) ? 0 : reader.GetDecimal(17);
+                    decimal volume30 = reader.IsDBNull(18) ? 0 : reader.GetDecimal(18);
+                    decimal debtRatio = reader.IsDBNull(19) ? 50 : reader.GetDecimal(19);
+                    decimal netProfitRatio = reader.IsDBNull(20) ? 0 : reader.GetDecimal(20);
 
-
-                    decimal close = reader.IsDBNull(reader.GetOrdinal("close")) ? 0 : reader.GetDecimal(reader.GetOrdinal("close"));
-                    int addCount = reader.IsDBNull(reader.GetOrdinal("add_count")) ? 0 : reader.GetInt32(reader.GetOrdinal("add_count"));
-                    int minusCount = reader.IsDBNull(reader.GetOrdinal("minus_count")) ? 0 : reader.GetInt32(reader.GetOrdinal("minus_count"));
-
+                    // 计算分数
                     var evaluator = new StockEvaluator();
                     var score = new StockScore
                     {
@@ -865,6 +867,92 @@ namespace StockDataClient
                         TechnicalExplosiveness = evaluator.CalculateTechnicalExplosiveness(glue6Pct, poc, vwap, close),
                         StockActivity = evaluator.CalculateStockActivity(turnoverPerVolatility90, limitUpDays, volatility90, vol, volume30)
                     };
+
+                    // 更新 DataGridView
+                    //await this.InvokeAsync(new Action(() =>
+                    {
+                        DataTable dt;
+                        if (dataGridView.DataSource is DataTable existingDt)
+                        {
+                            dt = existingDt;
+                        }
+                        else
+                        {
+                            dt = new DataTable();
+                            dt.Columns.Add("ts_code", typeof(string));
+                            dt.Columns.Add("name", typeof(string));
+                            dt.Columns.Add("trade_date", typeof(DateTime));
+                            dt.Columns.Add("glue6_pct", typeof(decimal));
+                            dt.Columns.Add("turnover_per_volatility_90", typeof(decimal));
+                            dt.Columns.Add("ma250", typeof(decimal));
+                            dt.Columns.Add("limit_up_days", typeof(int));
+                            dt.Columns.Add("pe_ttm", typeof(decimal));
+                            dt.Columns.Add("industry_detail", typeof(string));
+                            dt.Columns.Add("total_mv", typeof(decimal));
+                            dt.Columns.Add("listed_days", typeof(int));
+                            dt.Columns.Add("poc", typeof(decimal));
+                            dt.Columns.Add("vwap", typeof(decimal));
+                            dt.Columns.Add("close", typeof(decimal));
+                            dt.Columns.Add("add_count", typeof(int));
+                            dt.Columns.Add("minus_count", typeof(int));
+                            dataGridView.DataSource = dt;
+                        }
+
+                        // 检查是否已存在相同 ts_code 和 trade_date
+                        bool exists = false;
+                        foreach (DataRow row in dt.Rows)
+                        {
+                            var trade_date = (DateTime)row["trade_date"];
+                            if (row["ts_code"]?.ToString() == dbTsCode &&
+                                trade_date.ToString("yyyy-MM-dd") == dbTradeDate.ToString("yyyy-MM-dd"))
+                            {
+                                // 已存在：更新该行的数值字段（处理 NaN）
+                                try { row["glue6_pct"] = glue6Pct; } catch { row["glue6_pct"] = DBNull.Value; }
+                                try { row["turnover_per_volatility_90"] = turnoverPerVolatility90; } catch { row["turnover_per_volatility_90"] = DBNull.Value; }
+                                try { row["ma250"] = ma250; } catch { row["ma250"] = DBNull.Value; }
+                                row["limit_up_days"] = limitUpDays;
+                                try { row["pe_ttm"] = peTtm; } catch { row["pe_ttm"] = DBNull.Value; }
+                                row["industry_detail"] = industryDetail;
+                                try { row["total_mv"] = totalMv; } catch { row["total_mv"] = DBNull.Value; }
+                                row["listed_days"] = listedDays;
+                                try { row["poc"] = poc; } catch { row["poc"] = DBNull.Value; }
+                                try { row["vwap"] = vwap; } catch { row["vwap"] = DBNull.Value; }
+                                try { row["close"] = close; } catch { row["close"] = DBNull.Value; }
+                                row["add_count"] = addCount;
+                                row["minus_count"] = minusCount;
+                                exists = true;
+                                break;
+                            }
+                        }
+
+                        if (!exists)
+                        {
+                            // 不存在：插入新行
+                            var newRow = dt.NewRow();
+                            newRow["ts_code"] = dbTsCode;
+                            newRow["name"] = name;
+                            newRow["trade_date"] = dbTradeDate;
+                            newRow["glue6_pct"] = glue6Pct;
+                            newRow["turnover_per_volatility_90"] = turnoverPerVolatility90;
+                            newRow["ma250"] = ma250;
+                            newRow["limit_up_days"] = limitUpDays;
+                            newRow["pe_ttm"] = peTtm;
+                            newRow["industry_detail"] = industryDetail;
+                            newRow["total_mv"] = totalMv;
+                            newRow["listed_days"] = listedDays;
+                            newRow["poc"] = poc;
+                            newRow["vwap"] = vwap;
+                            newRow["close"] = close;
+                            newRow["add_count"] = addCount;
+                            newRow["minus_count"] = minusCount;
+                            dt.Rows.Add(newRow);
+                        }
+
+                        // 刷新 DataGridView 以显示更新
+                        dataGridView.Refresh();
+                    }
+                    ;//));
+
                     return score;
                 }
                 return new StockScore { /* 默认50 */ };
