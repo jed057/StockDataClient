@@ -1,0 +1,52 @@
+[
+  {
+    "Logic": "AND",
+    "Table": "daily_key_tech_factors",
+    "Field": "glue6_pct",
+    "Op": "\u003C",
+    "OtherTable": "",
+    "OtherField": "",
+    "CalcOp": "",
+    "Value": "12"
+  },
+  {
+    "Logic": "AND",
+    "Table": "daily_key_tech_factors",
+    "Field": "turnover_per_volatility_90",
+    "Op": "\u003E",
+    "OtherTable": "",
+    "OtherField": "",
+    "CalcOp": "",
+    "Value": "15"
+  },
+  {
+    "Logic": "AND",
+    "Table": "daily_hfq_kline_data",
+    "Field": "close",
+    "Op": "\u003C",
+    "OtherTable": "daily_key_tech_factors",
+    "OtherField": "vwap",
+    "CalcOp": "*",
+    "Value": "1.05"
+  },
+  {
+    "Logic": "AND",
+    "Table": "daily_finances",
+    "Field": "limit_up_days",
+    "Op": "\u003E=",
+    "OtherTable": "",
+    "OtherField": "",
+    "CalcOp": "",
+    "Value": "3"
+  },
+  {
+    "Logic": "AND",
+    "Table": "daily_foreign_holdings",
+    "Field": "add_count",
+    "Op": "\u003E",
+    "OtherTable": "",
+    "OtherField": "",
+    "CalcOp": "",
+    "Value": "0"
+  }
+]

@@ -38,7 +38,7 @@ namespace StockDataClient
             InitializeDataGridView();
 
             InitializeConditionsDGV();
-            
+
             InitializeBackgroundWork();
         }
 
@@ -71,9 +71,11 @@ namespace StockDataClient
                     t => t.Fields.ToDictionary(f => f.Name, f => f.Type)
                 );
 
-                // Update tableCol DataSource with tableNames
+                // Update tableCol and otherTableCol DataSource with tableNames
                 var tableCol = (DataGridViewComboBoxColumn)conditionsDGV.Columns["Table"];
                 tableCol.DataSource = tableNames;
+                var otherTableCol = (DataGridViewComboBoxColumn)conditionsDGV.Columns["OtherTable"];
+                otherTableCol.DataSource = tableNames;
             }
             catch (Exception ex)
             {
@@ -215,6 +217,25 @@ namespace StockDataClient
                 DataSource = new string[] { ">", "<", ">=", "<=", "=", "LIKE" },
                 FlatStyle = FlatStyle.Flat
             };
+            var otherTableCol = new DataGridViewComboBoxColumn
+            {
+                Name = "OtherTable",
+                HeaderText = "Other Table",
+                FlatStyle = FlatStyle.Flat
+            };
+            var otherFieldCol = new DataGridViewComboBoxColumn
+            {
+                Name = "OtherField",
+                HeaderText = "Other Field",
+                FlatStyle = FlatStyle.Flat
+            };
+            var calcOpCol = new DataGridViewComboBoxColumn
+            {
+                Name = "CalcOp",
+                HeaderText = "Calc Op",
+                DataSource = new string[] { "", "*", "/", "+", "-" },
+                FlatStyle = FlatStyle.Flat
+            };
             var valueCol = new DataGridViewTextBoxColumn
             {
                 Name = "Value",
@@ -225,6 +246,9 @@ namespace StockDataClient
             conditionsDGV.Columns.Add(tableCol);
             conditionsDGV.Columns.Add(fieldCol);
             conditionsDGV.Columns.Add(opCol);
+            conditionsDGV.Columns.Add(otherTableCol);
+            conditionsDGV.Columns.Add(otherFieldCol);
+            conditionsDGV.Columns.Add(calcOpCol);
             conditionsDGV.Columns.Add(valueCol);
 
             conditionsDGV.RowHeadersVisible = false;
@@ -237,7 +261,9 @@ namespace StockDataClient
 
         private void ConditionsDGV_CellValueChanged(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.ColumnIndex == conditionsDGV.Columns["Table"].Index && e.RowIndex >= 0)
+            if (e.RowIndex < 0) return;
+
+            if (e.ColumnIndex == conditionsDGV.Columns["Table"].Index)
             {
                 string selectedTable = (string)conditionsDGV.Rows[e.RowIndex].Cells["Table"].Value;
                 if (string.IsNullOrEmpty(selectedTable)) return;
@@ -248,6 +274,21 @@ namespace StockDataClient
                     var fieldCell = (DataGridViewComboBoxCell)conditionsDGV.Rows[e.RowIndex].Cells["Field"];
                     fieldCell.DataSource = fieldTypes[alias].Keys.ToArray();
                     fieldCell.Value = null;
+                }
+
+                conditionsDGV.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
+            }
+            else if (e.ColumnIndex == conditionsDGV.Columns["OtherTable"].Index)
+            {
+                string selectedOtherTable = (string)conditionsDGV.Rows[e.RowIndex].Cells["OtherTable"].Value;
+                if (string.IsNullOrEmpty(selectedOtherTable)) return;
+
+                string otherAlias = tableAliases[selectedOtherTable];
+                if (fieldTypes.ContainsKey(otherAlias))
+                {
+                    var otherFieldCell = (DataGridViewComboBoxCell)conditionsDGV.Rows[e.RowIndex].Cells["OtherField"];
+                    otherFieldCell.DataSource = fieldTypes[otherAlias].Keys.ToArray();
+                    otherFieldCell.Value = null;
                 }
 
                 conditionsDGV.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
@@ -292,6 +333,9 @@ namespace StockDataClient
                             Table = row.Cells["Table"].Value?.ToString() ?? "",
                             Field = row.Cells["Field"].Value?.ToString() ?? "",
                             Op = row.Cells["Op"].Value?.ToString() ?? "",
+                            OtherTable = row.Cells["OtherTable"].Value?.ToString() ?? "",
+                            OtherField = row.Cells["OtherField"].Value?.ToString() ?? "",
+                            CalcOp = row.Cells["CalcOp"].Value?.ToString() ?? "",
                             Value = row.Cells["Value"].Value?.ToString() ?? ""
                         });
                     }
@@ -326,6 +370,9 @@ namespace StockDataClient
                         conditionsDGV.Rows[index].Cells["Table"].Value = cond.Table;
                         conditionsDGV.Rows[index].Cells["Field"].Value = cond.Field;
                         conditionsDGV.Rows[index].Cells["Op"].Value = cond.Op;
+                        conditionsDGV.Rows[index].Cells["OtherTable"].Value = cond.OtherTable;
+                        conditionsDGV.Rows[index].Cells["OtherField"].Value = cond.OtherField;
+                        conditionsDGV.Rows[index].Cells["CalcOp"].Value = cond.CalcOp;
                         conditionsDGV.Rows[index].Cells["Value"].Value = cond.Value;
 
                         if (!string.IsNullOrEmpty(cond.Table))
@@ -335,6 +382,16 @@ namespace StockDataClient
                             {
                                 var fieldCell = (DataGridViewComboBoxCell)conditionsDGV.Rows[index].Cells["Field"];
                                 fieldCell.DataSource = fieldTypes[alias].Keys.ToArray();
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(cond.OtherTable))
+                        {
+                            string otherAlias = tableAliases[cond.OtherTable];
+                            if (fieldTypes.ContainsKey(otherAlias))
+                            {
+                                var otherFieldCell = (DataGridViewComboBoxCell)conditionsDGV.Rows[index].Cells["OtherField"];
+                                otherFieldCell.DataSource = fieldTypes[otherAlias].Keys.ToArray();
                             }
                         }
                     }
@@ -473,38 +530,76 @@ namespace StockDataClient
                     string alias = tableAliases[tableName];
                     string field = (string)row.Cells["Field"].Value;
                     string op = (string)row.Cells["Op"].Value;
+                    string otherTable = (string)row.Cells["OtherTable"].Value;
+                    string otherField = (string)row.Cells["OtherField"].Value;
+                    string calcOp = (string)row.Cells["CalcOp"].Value;
                     string valStr = (string)row.Cells["Value"].Value;
 
-                    if (string.IsNullOrEmpty(field) || string.IsNullOrEmpty(op) || string.IsNullOrEmpty(valStr)) continue;
+                    if (string.IsNullOrEmpty(field) || string.IsNullOrEmpty(op)) continue;
 
-                    string type = fieldTypes[alias][field];
-                    string paramName = $"@p{paramIndex++}";
-                    string cond = $" {alias}.{field} {op} ";
+                    string leftSide = $" {alias}.{field} ";
+                    string rightSide = "";
+                    bool isLike = op == "LIKE";
+                    string cond = leftSide + op + " ";
 
-                    if (op == "LIKE")
+                    if (!string.IsNullOrEmpty(otherTable) && !string.IsNullOrEmpty(otherField))
                     {
-                        if (type != "varchar")
+                        // Compare to another field, possibly with calculation
+                        string otherAlias = tableAliases[otherTable];
+                        rightSide = $" {otherAlias}.{otherField} ";
+
+                        if (!string.IsNullOrEmpty(calcOp) && !string.IsNullOrEmpty(valStr) && !isLike)
                         {
-                            continue;
+                            // Add calculation with value
+                            string paramName = $"@p{paramIndex++}";
+                            if (double.TryParse(valStr, out double val))
+                            {
+                                parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Double) { Value = val });
+                                rightSide += $" {calcOp} {paramName} ";
+                            }
+                            else
+                            {
+                                continue; // Invalid value for calculation
+                            }
                         }
-                        parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Text) { Value = valStr });
-                        cond += paramName;
+                    }
+                    else if (!string.IsNullOrEmpty(valStr))
+                    {
+                        // Compare to constant value
+                        string paramName = $"@p{paramIndex++}";
+                        string type = fieldTypes[alias][field];
+
+                        if (isLike)
+                        {
+                            if (type != "varchar") continue;
+                            parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Text) { Value = valStr });
+                            rightSide = paramName;
+                        }
+                        else
+                        {
+                            if (type == "numeric" || type == "int")
+                            {
+                                if (!double.TryParse(valStr, out double val)) continue;
+                                parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Double) { Value = val });
+                                rightSide = paramName;
+                            }
+                            else if (type == "varchar")
+                            {
+                                parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Text) { Value = valStr });
+                                rightSide = paramName;
+                            }
+                            else
+                            {
+                                continue; // Unsupported type
+                            }
+                        }
                     }
                     else
                     {
-                        if (type == "numeric" || type == "int")
-                        {
-                            double val = double.Parse(valStr);
-                            parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Double) { Value = val });
-                            cond += paramName;
-                        }
-                        else if (type == "varchar")
-                        {
-                            parameters.Add(new NpgsqlParameter(paramName, NpgsqlDbType.Text) { Value = valStr });
-                            cond += paramName;
-                        }
+                        continue; // No valid right side
                     }
 
+                    cond += rightSide;
                     where += cond;
                 }
 
@@ -781,7 +876,7 @@ namespace StockDataClient
             }
         }
 
-        
+
 
         private async Task LoadPolarChartForStockAsync(string tsCode)
         {

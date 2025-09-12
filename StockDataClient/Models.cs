@@ -1,12 +1,15 @@
 ﻿namespace StockDataClient
 {
-    // Condition serialization class
+    // Add this class definition if not already present
     public class Condition
     {
         public string Logic { get; set; } = "";
         public string Table { get; set; } = "";
         public string Field { get; set; } = "";
         public string Op { get; set; } = "";
+        public string OtherTable { get; set; } = "";
+        public string OtherField { get; set; } = "";
+        public string CalcOp { get; set; } = "";
         public string Value { get; set; } = "";
     }
 
