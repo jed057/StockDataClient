@@ -843,7 +843,14 @@ namespace StockDataClient
                     decimal turnoverPerVolatility90 = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4);
                     decimal ma250 = reader.IsDBNull(5) ? 0 : reader.GetDecimal(5);
                     int limitUpDays = reader.IsDBNull(6) ? 0 : reader.GetInt32(6);
-                    decimal peTtm = reader.IsDBNull(7) ? -1 : reader.GetDecimal(7);
+                    decimal peTtm = -1;
+                    try
+                    {
+                        peTtm = reader.IsDBNull(7) ? -1 : reader.GetDecimal(7);
+                    }
+                    catch (InvalidCastException)
+                    {
+                    }
                     string industryDetail = reader.IsDBNull(8) ? string.Empty : reader.GetString(8);
                     decimal totalMv = reader.IsDBNull(9) ? 0 : reader.GetDecimal(9);
                     int listedDays = reader.IsDBNull(10) ? 0 : reader.GetInt32(10);
@@ -911,7 +918,7 @@ namespace StockDataClient
                                 try { row["turnover_per_volatility_90"] = turnoverPerVolatility90; } catch { row["turnover_per_volatility_90"] = DBNull.Value; }
                                 try { row["ma250"] = ma250; } catch { row["ma250"] = DBNull.Value; }
                                 row["limit_up_days"] = limitUpDays;
-                                try { row["pe_ttm"] = peTtm; } catch { row["pe_ttm"] = DBNull.Value; }
+                                try { row["pe_ttm"] = peTtm == -1 ? DBNull.Value : peTtm; } catch { row["pe_ttm"] = DBNull.Value; }
                                 row["industry_detail"] = industryDetail;
                                 try { row["total_mv"] = totalMv; } catch { row["total_mv"] = DBNull.Value; }
                                 row["listed_days"] = listedDays;
