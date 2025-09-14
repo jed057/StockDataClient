@@ -278,7 +278,8 @@ namespace StockDataClient
             conditionsDGV.AllowUserToAddRows = false;
             conditionsDGV.AllowUserToResizeRows = false;
             conditionsDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-
+            conditionsDGV.SelectionMode = DataGridViewSelectionMode.FullRowSelect; // 确保整行选中
+            conditionsDGV.MultiSelect = true; // 允许多行选择
         }
 
         private void ConditionsDGV_CellValueChanged(object sender, DataGridViewCellEventArgs e)
@@ -327,10 +328,36 @@ namespace StockDataClient
         {
             if (conditionsDGV.SelectedRows.Count > 0)
             {
-                foreach (DataGridViewRow row in conditionsDGV.SelectedRows.Cast<DataGridViewRow>().ToList())
+                // 弹出确认提示框
+                DialogResult result = MessageBox.Show(
+                    "Are you sure you want to delete the selected row(s)?",
+                    "Confirm Delete",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question
+                );
+
+                if (result == DialogResult.Yes)
                 {
-                    conditionsDGV.Rows.Remove(row);
+                    try
+                    {
+                        foreach (DataGridViewRow row in conditionsDGV.SelectedRows.Cast<DataGridViewRow>().ToList())
+                        {
+                            if (!row.IsNewRow)
+                            {
+                                conditionsDGV.Rows.Remove(row);
+                            }
+                        }
+                        conditionsDGV.Refresh(); // 强制刷新界面
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Failed to delete row: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
                 }
+            }
+            else
+            {
+                MessageBox.Show("Please select a row to delete.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -488,18 +515,26 @@ namespace StockDataClient
 
         private void buttonLoadData_Click(object sender, EventArgs e)
         {
-            if (conditionsDGV.Rows.Count == 0)
+            // 检查是否有任意板块选择（非"All”）
+            ComboBox[] plateCombos = { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+            bool hasPlateSelection = plateCombos.Any(combo => combo.SelectedItem?.ToString() != "All");
+
+            // 如果没有组合条件且没有板块选择，弹出提示
+            if (conditionsDGV.Rows.Count == 0 && !hasPlateSelection)
             {
-                MessageBox.Show("No conditions added!", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("No conditions or plates selected! Please add conditions or select at least one plate.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
+            // 如果正在查询，直接返回
             if (backgroundWorker.IsBusy) return;
 
+            // 显示进度条并清空DataGridView
             progressBar.Style = ProgressBarStyle.Marquee;
             progressBar.Visible = true;
             dataGridView.DataSource = null;
 
+            // 设置连接字符串并启动查询
             connectionString = BuildConnectionString();
             backgroundWorker.RunWorkerAsync();
         }
