@@ -13,7 +13,6 @@ using System.ComponentModel;
 using System.Data;
 using System.Text.Json;
 
-
 namespace StockDataClient
 {
     public partial class Form1 : Form
@@ -71,7 +70,6 @@ namespace StockDataClient
                     t => t.Fields.ToDictionary(f => f.Name, f => f.Type)
                 );
 
-                // Update tableCol and otherTableCol DataSource with tableNames
                 var tableCol = (DataGridViewComboBoxColumn)conditionsDGV.Columns["Table"];
                 tableCol.DataSource = tableNames;
                 var otherTableCol = (DataGridViewComboBoxColumn)conditionsDGV.Columns["OtherTable"];
@@ -103,7 +101,6 @@ namespace StockDataClient
 
                 siteTemplates = siteConfig.Sites.ToDictionary(s => s.Name, s => s.UrlTemplate);
 
-                // Dynamically create tab pages and WebView2 controls
                 tabControl.Controls.Clear();
                 foreach (var site in siteConfig.Sites)
                 {
@@ -136,7 +133,7 @@ namespace StockDataClient
                 return;
             }
 
-            // Check if WebView2 Runtime is available
+            // Check WebView2 Runtime
             try
             {
                 string webView2Version = CoreWebView2Environment.GetAvailableBrowserVersionString();
@@ -155,6 +152,31 @@ namespace StockDataClient
             {
                 MessageBox.Show($"Failed to check WebView2 Runtime: {ex.Message}. Pages will open in the default browser.", "Initialization Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Console.WriteLine($"WebView2 Runtime check exception: {ex}");
+            }
+
+            // 自动测试连接并加载板块数据
+            try
+            {
+                string connStr = BuildConnectionString();
+                using var conn = new NpgsqlConnection(connStr);
+                await conn.OpenAsync();
+                MessageBox.Show("Connection successful!", "Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                using var cmd = new NpgsqlCommand("SELECT MAX(trade_date) FROM daily_key_tech_factors", conn);
+                var maxDateObj = await cmd.ExecuteScalarAsync();
+                if (maxDateObj != null && maxDateObj != DBNull.Value)
+                {
+                    DateTime maxDate = (DateTime)maxDateObj;
+                    dateTimePickerStart.Value = maxDate;
+                    dateTimePickerEnd.Value = maxDate;
+                }
+
+                // 加载板块ComboBox
+                LoadPlateCombos(connStr);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Connection failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -422,10 +444,45 @@ namespace StockDataClient
                     dateTimePickerStart.Value = maxDate;
                     dateTimePickerEnd.Value = maxDate;
                 }
+
+                // 新增：加载板块ComboBox
+                LoadPlateCombos(connStr);
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Connection failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // 新增方法：加载板块ComboBox数据
+        private void LoadPlateCombos(string connStr)
+        {
+            string[] plateTypes = { "industry", "concept", "style", "index", "region", "custom" };
+            ComboBox[] plateCombos = { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+
+            for (int i = 0; i < plateTypes.Length; i++)
+            {
+                plateCombos[i].Items.Clear();
+                plateCombos[i].Items.Add("All");
+
+                try
+                {
+                    using var conn = new NpgsqlConnection(connStr);
+                    conn.Open();
+                    using var cmd = new NpgsqlCommand($"SELECT DISTINCT plate_name FROM stock_plate_mapping WHERE plate_type = @plate_type ORDER BY plate_name ASC", conn);
+                    cmd.Parameters.AddWithValue("@plate_type", plateTypes[i]);
+                    using var reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        plateCombos[i].Items.Add(reader.GetString(0));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to load {plateTypes[i]} plates: {ex.Message}", "Load Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+
+                plateCombos[i].SelectedIndex = 0; // 默认All
             }
         }
 
@@ -480,38 +537,55 @@ namespace StockDataClient
             try
             {
                 string select = @"SELECT 
-                    t1.ts_code, 
-                    t2.name,
-                    t1.trade_date,
-                    t1.glue6_pct,
-                    t1.turnover_per_volatility_90, 
-                    t1.ma250, 
-                    t2.limit_up_days, 
-                    t3.pe_ttm,
-                    t2.industry_detail,
-                    t3.total_mv,
-                    t2.listed_days,
-                    t1.poc,
-                    t1.vwap,
-                    t4.close,
-                    t5.add_count,
-                    t5.minus_count";
+            t1.ts_code, 
+            t2.name,
+            t1.trade_date,
+            t1.glue6_pct,
+            t1.turnover_per_volatility_90, 
+            t1.ma250, 
+            t2.limit_up_days, 
+            t3.pe_ttm,
+            t2.industry_detail,
+            t3.total_mv,
+            t2.listed_days,
+            t1.poc,
+            t1.vwap,
+            t4.close,
+            t5.add_count,
+            t5.minus_count";
 
                 string fromJoin = @" FROM daily_key_tech_factors t1
-                    INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code
-                    INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code
-                    INNER JOIN daily_hfq_kline_data t4 ON t1.ts_code = t4.ts_code
-                    INNER JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code";
+            INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code
+            INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code
+            INNER JOIN daily_hfq_kline_data t4 ON t1.ts_code = t4.ts_code
+            INNER JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code";
 
                 string where = @" WHERE t1.trade_date BETWEEN @start_date AND @end_date
-                    AND t3.trade_date = t1.trade_date AND t2.trade_date = t1.trade_date AND t4.trade_date = t1.trade_date AND t5.trade_date = t1.trade_date
-                    AND t2.name NOT LIKE '%ST%' AND t1.ma250 IS NOT NULL AND t1.ma250::TEXT != 'NaN'";
+            AND t3.trade_date = t1.trade_date AND t2.trade_date = t1.trade_date AND t4.trade_date = t1.trade_date AND t5.trade_date = t1.trade_date
+            AND t2.name NOT LIKE '%ST%' AND t1.ma250 IS NOT NULL AND t1.ma250::TEXT != 'NaN'";
 
                 var parameters = new List<NpgsqlParameter>
+        {
+            new NpgsqlParameter("@start_date", NpgsqlDbType.Date) { Value = dateTimePickerStart.Value.Date },
+            new NpgsqlParameter("@end_date", NpgsqlDbType.Date) { Value = dateTimePickerEnd.Value.Date }
+        };
+
+                // 根据板块ComboBox动态添加JOIN（交集过滤，单选）
+                string[] plateTypes = { "industry", "concept", "style", "index", "region", "custom" };
+                ComboBox[] plateCombos = { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+                int aliasIndex = 6; // 从t6开始
+
+                for (int i = 0; i < plateTypes.Length; i++)
                 {
-                    new NpgsqlParameter("@start_date", NpgsqlDbType.Date) { Value = dateTimePickerStart.Value.Date },
-                    new NpgsqlParameter("@end_date", NpgsqlDbType.Date) { Value = dateTimePickerEnd.Value.Date }
-                };
+                    string selectedPlate = plateCombos[i].Invoke(new Func<string>(() => plateCombos[i].SelectedItem?.ToString())) ?? "All";
+                    if (selectedPlate != "All")
+                    {
+                        fromJoin += $" INNER JOIN stock_plate_mapping t{aliasIndex} ON t1.ts_code = t{aliasIndex}.ts_code AND t{aliasIndex}.plate_type = @plate_type_{i} AND t{aliasIndex}.plate_name = @plate_name_{i}";
+                        parameters.Add(new NpgsqlParameter($"@plate_type_{i}", NpgsqlDbType.Text) { Value = plateTypes[i] });
+                        parameters.Add(new NpgsqlParameter($"@plate_name_{i}", NpgsqlDbType.Text) { Value = selectedPlate });
+                        aliasIndex++;
+                    }
+                }
 
                 string currentLogic = "";
                 int paramIndex = 1;
@@ -544,13 +618,11 @@ namespace StockDataClient
 
                     if (!string.IsNullOrEmpty(otherTable) && !string.IsNullOrEmpty(otherField))
                     {
-                        // Compare to another field, possibly with calculation
                         string otherAlias = tableAliases[otherTable];
                         rightSide = $" {otherAlias}.{otherField} ";
 
                         if (!string.IsNullOrEmpty(calcOp) && !string.IsNullOrEmpty(valStr) && !isLike)
                         {
-                            // Add calculation with value
                             string paramName = $"@p{paramIndex++}";
                             if (double.TryParse(valStr, out double val))
                             {
@@ -559,13 +631,12 @@ namespace StockDataClient
                             }
                             else
                             {
-                                continue; // Invalid value for calculation
+                                continue;
                             }
                         }
                     }
                     else if (!string.IsNullOrEmpty(valStr))
                     {
-                        // Compare to constant value
                         string paramName = $"@p{paramIndex++}";
                         string type = fieldTypes[alias][field];
 
@@ -590,13 +661,13 @@ namespace StockDataClient
                             }
                             else
                             {
-                                continue; // Unsupported type
+                                continue;
                             }
                         }
                     }
                     else
                     {
-                        continue; // No valid right side
+                        continue;
                     }
 
                     cond += rightSide;
@@ -615,7 +686,6 @@ namespace StockDataClient
                 using var reader = cmd.ExecuteReader();
 
                 var dt = new DataTable();
-                // Define DataTable columns
                 dt.Columns.Add("ts_code", typeof(string));
                 dt.Columns.Add("name", typeof(string));
                 dt.Columns.Add("trade_date", typeof(DateTime));
@@ -633,7 +703,6 @@ namespace StockDataClient
                 dt.Columns.Add("add_count", typeof(int));
                 dt.Columns.Add("minus_count", typeof(int));
 
-                // Manually populate DataTable, handling NaN
                 while (reader.Read())
                 {
                     var row = dt.NewRow();
@@ -647,7 +716,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["glue6_pct"] = DBNull.Value; // NaN
+                        row["glue6_pct"] = DBNull.Value;
                     }
 
                     try
@@ -656,7 +725,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["turnover_per_volatility_90"] = DBNull.Value; // NaN
+                        row["turnover_per_volatility_90"] = DBNull.Value;
                     }
 
                     try
@@ -665,7 +734,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["ma250"] = DBNull.Value; // NaN
+                        row["ma250"] = DBNull.Value;
                     }
 
                     row["limit_up_days"] = reader.IsDBNull(6) ? DBNull.Value : reader.GetInt32(6);
@@ -676,7 +745,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["pe_ttm"] = DBNull.Value; // NaN
+                        row["pe_ttm"] = DBNull.Value;
                     }
 
                     row["industry_detail"] = reader.IsDBNull(8) ? DBNull.Value : reader.GetString(8);
@@ -687,7 +756,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["total_mv"] = DBNull.Value; // NaN
+                        row["total_mv"] = DBNull.Value;
                     }
                     row["listed_days"] = reader.IsDBNull(10) ? DBNull.Value : reader.GetInt32(10);
 
@@ -697,7 +766,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["poc"] = DBNull.Value; // NaN
+                        row["poc"] = DBNull.Value;
                     }
 
                     try
@@ -706,7 +775,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["vwap"] = DBNull.Value; // NaN
+                        row["vwap"] = DBNull.Value;
                     }
 
                     try
@@ -715,7 +784,7 @@ namespace StockDataClient
                     }
                     catch (InvalidCastException)
                     {
-                        row["close"] = DBNull.Value; // NaN
+                        row["close"] = DBNull.Value;
                     }
 
                     row["add_count"] = reader.IsDBNull(14) ? DBNull.Value : reader.GetInt32(14);
@@ -1177,5 +1246,6 @@ namespace StockDataClient
             }
         }
         #endregion
+
     }
 }

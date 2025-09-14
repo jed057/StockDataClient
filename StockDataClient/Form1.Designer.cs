@@ -60,6 +60,15 @@
             textBoxTsCode = new TextBox();
             labelTsCode = new Label();
             tabControl = new TabControl();
+            // groupBoxPlates
+            // groupBoxPlates
+            groupBoxPlates = new GroupBox();
+            comboIndustry = new ComboBox();
+            comboConcept = new ComboBox();
+            comboStyle = new ComboBox();
+            comboIndex = new ComboBox();
+            comboRegion = new ComboBox();
+            comboCustom = new ComboBox();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             groupBoxConditions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)conditionsDGV).BeginInit();
@@ -69,6 +78,7 @@
             splitContainer.Panel2.SuspendLayout();
             splitContainer.SuspendLayout();
             panelTempInput.SuspendLayout();
+            groupBoxPlates.SuspendLayout(); // 新增
             SuspendLayout();
             // 
             // buttonTestConnection
@@ -85,7 +95,7 @@
             // 
             dateTimePickerStart.CustomFormat = "yyyy-MM-dd";
             dateTimePickerStart.Format = DateTimePickerFormat.Custom;
-            dateTimePickerStart.Location = new Point(59, 63);
+            dateTimePickerStart.Location = new Point(59, 150); // 调整位置以容纳新GroupBox
             dateTimePickerStart.Name = "dateTimePickerStart";
             dateTimePickerStart.Size = new Size(176, 23);
             dateTimePickerStart.TabIndex = 1;
@@ -95,7 +105,7 @@
             // 
             dateTimePickerEnd.CustomFormat = "yyyy-MM-dd";
             dateTimePickerEnd.Format = DateTimePickerFormat.Custom;
-            dateTimePickerEnd.Location = new Point(349, 63);
+            dateTimePickerEnd.Location = new Point(349, 150); // 调整位置
             dateTimePickerEnd.Name = "dateTimePickerEnd";
             dateTimePickerEnd.Size = new Size(176, 23);
             dateTimePickerEnd.TabIndex = 2;
@@ -103,7 +113,7 @@
             // 
             // buttonLoadData
             // 
-            buttonLoadData.Location = new Point(720, 60);
+            buttonLoadData.Location = new Point(720, 147); // 调整位置
             buttonLoadData.Name = "buttonLoadData";
             buttonLoadData.Size = new Size(182, 26);
             buttonLoadData.TabIndex = 3;
@@ -114,7 +124,7 @@
             // dataGridView
             // 
             dataGridView.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dataGridView.Location = new Point(10, 364);
+            dataGridView.Location = new Point(10, 451); // 调整位置
             dataGridView.Name = "dataGridView";
             dataGridView.RowHeadersWidth = 62;
             dataGridView.Size = new Size(892, 518);
@@ -123,7 +133,7 @@
             // progressBar
             // 
             progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            progressBar.Location = new Point(10, 804);
+            progressBar.Location = new Point(10, 891); // 调整位置
             progressBar.Name = "progressBar";
             progressBar.Size = new Size(892, 10);
             progressBar.TabIndex = 5;
@@ -132,7 +142,7 @@
             // groupBoxConditions
             // 
             groupBoxConditions.Controls.Add(conditionsDGV);
-            groupBoxConditions.Location = new Point(10, 92);
+            groupBoxConditions.Location = new Point(10, 179); // 调整位置
             groupBoxConditions.Name = "groupBoxConditions";
             groupBoxConditions.Size = new Size(798, 213);
             groupBoxConditions.TabIndex = 6;
@@ -151,7 +161,7 @@
             // 
             // buttonLoadConditions
             // 
-            buttonLoadConditions.Location = new Point(814, 175);
+            buttonLoadConditions.Location = new Point(814, 262); // 调整位置
             buttonLoadConditions.Name = "buttonLoadConditions";
             buttonLoadConditions.Size = new Size(88, 26);
             buttonLoadConditions.TabIndex = 4;
@@ -161,7 +171,7 @@
             // 
             // buttonSaveConditions
             // 
-            buttonSaveConditions.Location = new Point(814, 207);
+            buttonSaveConditions.Location = new Point(814, 294); // 调整位置
             buttonSaveConditions.Name = "buttonSaveConditions";
             buttonSaveConditions.Size = new Size(88, 26);
             buttonSaveConditions.TabIndex = 3;
@@ -171,7 +181,7 @@
             // 
             // buttonDeleteCondition
             // 
-            buttonDeleteCondition.Location = new Point(814, 143);
+            buttonDeleteCondition.Location = new Point(814, 230); // 调整位置
             buttonDeleteCondition.Name = "buttonDeleteCondition";
             buttonDeleteCondition.Size = new Size(88, 26);
             buttonDeleteCondition.TabIndex = 2;
@@ -181,7 +191,7 @@
             // 
             // buttonAddCondition
             // 
-            buttonAddCondition.Location = new Point(814, 111);
+            buttonAddCondition.Location = new Point(814, 198); // 调整位置
             buttonAddCondition.Name = "buttonAddCondition";
             buttonAddCondition.Size = new Size(88, 26);
             buttonAddCondition.TabIndex = 1;
@@ -192,7 +202,7 @@
             // labelStart
             // 
             labelStart.AutoSize = true;
-            labelStart.Location = new Point(15, 65);
+            labelStart.Location = new Point(15, 152); // 调整位置
             labelStart.Name = "labelStart";
             labelStart.Size = new Size(38, 17);
             labelStart.TabIndex = 7;
@@ -201,7 +211,7 @@
             // labelEnd
             // 
             labelEnd.AutoSize = true;
-            labelEnd.Location = new Point(310, 65);
+            labelEnd.Location = new Point(310, 152); // 调整位置
             labelEnd.Name = "labelEnd";
             labelEnd.Size = new Size(33, 17);
             labelEnd.TabIndex = 8;
@@ -319,6 +329,7 @@
             // 
             // splitContainer.Panel1
             // 
+            splitContainer.Panel1.Controls.Add(groupBoxPlates); // 新增
             splitContainer.Panel1.Controls.Add(panel1);
             splitContainer.Panel1.Controls.Add(buttonLoadConditions);
             splitContainer.Panel1.Controls.Add(buttonSaveConditions);
@@ -345,7 +356,7 @@
             // 
             // panel1
             // 
-            panel1.Location = new Point(10, 888);
+            panel1.Location = new Point(10, 975); // 调整位置
             panel1.Name = "panel1";
             panel1.Size = new Size(892, 469);
             panel1.TabIndex = 11;
@@ -355,7 +366,7 @@
             panelTempInput.Controls.Add(buttonTestLoad);
             panelTempInput.Controls.Add(textBoxTsCode);
             panelTempInput.Controls.Add(labelTsCode);
-            panelTempInput.Location = new Point(10, 322);
+            panelTempInput.Location = new Point(10, 409); // 调整位置
             panelTempInput.Name = "panelTempInput";
             panelTempInput.Size = new Size(426, 27);
             panelTempInput.TabIndex = 10;
@@ -397,6 +408,70 @@
             tabControl.TabIndex = 0;
             tabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
             // 
+            // groupBoxPlates (新增)
+            // 
+            // groupBoxPlates
+            groupBoxPlates.Controls.Add(comboIndustry);
+            groupBoxPlates.Controls.Add(comboConcept);
+            groupBoxPlates.Controls.Add(comboStyle);
+            groupBoxPlates.Controls.Add(comboIndex);
+            groupBoxPlates.Controls.Add(comboRegion);
+            groupBoxPlates.Controls.Add(comboCustom);
+            groupBoxPlates.Location = new Point(10, 63);
+            groupBoxPlates.Name = "groupBoxPlates";
+            groupBoxPlates.Size = new Size(892, 80);
+            groupBoxPlates.TabIndex = 12;
+            groupBoxPlates.TabStop = false;
+            groupBoxPlates.Text = "Plate Filters";
+
+            // comboIndustry
+            comboIndustry.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboIndustry.Location = new Point(6, 25);
+            comboIndustry.Name = "comboIndustry";
+            comboIndustry.Size = new Size(140, 23);
+            comboIndustry.TabIndex = 0;
+            comboIndustry.Items.Add("All");
+
+            // comboConcept
+            comboConcept.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboConcept.Location = new Point(152, 25);
+            comboConcept.Name = "comboConcept";
+            comboConcept.Size = new Size(140, 23);
+            comboConcept.TabIndex = 1;
+            comboConcept.Items.Add("All");
+
+            // comboStyle
+            comboStyle.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboStyle.Location = new Point(298, 25);
+            comboStyle.Name = "comboStyle";
+            comboStyle.Size = new Size(140, 23);
+            comboStyle.TabIndex = 2;
+            comboStyle.Items.Add("All");
+
+            // comboIndex
+            comboIndex.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboIndex.Location = new Point(444, 25);
+            comboIndex.Name = "comboIndex";
+            comboIndex.Size = new Size(140, 23);
+            comboIndex.TabIndex = 3;
+            comboIndex.Items.Add("All");
+
+            // comboRegion
+            comboRegion.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboRegion.Location = new Point(590, 25);
+            comboRegion.Name = "comboRegion";
+            comboRegion.Size = new Size(140, 23);
+            comboRegion.TabIndex = 4;
+            comboRegion.Items.Add("All");
+
+            // comboCustom
+            comboCustom.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboCustom.Location = new Point(736, 25);
+            comboCustom.Name = "comboCustom";
+            comboCustom.Size = new Size(140, 23);
+            comboCustom.TabIndex = 5;
+            comboCustom.Items.Add("All");
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 17F);
@@ -420,6 +495,7 @@
             splitContainer.ResumeLayout(false);
             panelTempInput.ResumeLayout(false);
             panelTempInput.PerformLayout();
+            groupBoxPlates.ResumeLayout(false); // 新增
             ResumeLayout(false);
         }
 
@@ -457,5 +533,13 @@
         private Button buttonTestLoad;
         private TabControl tabControl;
         private Panel panel1;
+        // 更新Form1的字段声明
+        private GroupBox groupBoxPlates;
+        private ComboBox comboIndustry;
+        private ComboBox comboConcept;
+        private ComboBox comboStyle;
+        private ComboBox comboIndex;
+        private ComboBox comboRegion;
+        private ComboBox comboCustom;
     }
 }

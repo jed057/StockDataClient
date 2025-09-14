@@ -237,6 +237,28 @@
           "Type": "int"
         }
       ]
+    },
+    {
+      "name": "stock_plate_mapping",
+      "alias": "t6",
+      "fields": [
+        {
+          "name": "ts_code",
+          "type": "varchar"
+        },
+        {
+          "name": "trade_date",
+          "type": "date"
+        },
+        {
+          "name": "plate_type",
+          "type": "varchar"
+        },
+        {
+          "name": "plate_name",
+          "type": "varchar"
+        }
+      ]
     }
   ]
 }
