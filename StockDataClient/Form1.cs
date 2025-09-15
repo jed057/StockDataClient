@@ -11,6 +11,7 @@ using NpgsqlTypes;
 using SkiaSharp;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics.Eventing.Reader;
 using System.Text.Json;
 
 namespace StockDataClient
@@ -160,7 +161,7 @@ namespace StockDataClient
                 string connStr = BuildConnectionString();
                 using var conn = new NpgsqlConnection(connStr);
                 await conn.OpenAsync();
-                MessageBox.Show("Connection successful!", "Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                //MessageBox.Show("Connection successful!", "Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 using var cmd = new NpgsqlCommand("SELECT MAX(trade_date) FROM daily_key_tech_factors", conn);
                 var maxDateObj = await cmd.ExecuteScalarAsync();
@@ -199,13 +200,24 @@ namespace StockDataClient
 
         private async void DataGridView_SelectionChanged(object sender, EventArgs e)
         {
-            if (dataGridView.SelectedRows.Count == 0) return;
+            if (dataGridView.SelectedRows.Count == 0)
+            {
+                labelSelectedPlates.Text = ""; // 清空Label
+                return;
+            }
             string tsCode = dataGridView.SelectedRows[0].Cells["ts_code"].Value?.ToString();
-            if (string.IsNullOrEmpty(tsCode)) return;
+            if (string.IsNullOrEmpty(tsCode))
+            {
+                labelSelectedPlates.Text = "";
+                return;
+            }
+            await UpdateSelectedPlatesLabel(tsCode); // 新增调用
+
             tsCode = tsCode.Split('.').First();
             lastTsCode = tsCode;
             await LoadWebPagesForStock(tsCode);
             await LoadPolarChartForStockAsync(tsCode);
+
         }
         #endregion
 
@@ -481,6 +493,7 @@ namespace StockDataClient
             }
         }
 
+        #region Block code
         // 新增方法：加载板块ComboBox数据
         private void LoadPlateCombos(string connStr)
         {
@@ -512,6 +525,66 @@ namespace StockDataClient
                 plateCombos[i].SelectedIndex = 0; // 默认All
             }
         }
+        // 新增方法：更新选中股票的板块信息Label
+        private async Task UpdateSelectedPlatesLabel(string tsCode)
+        {
+            try
+            {
+                string connStr = BuildConnectionString();
+                using var conn = new NpgsqlConnection(connStr);
+                await conn.OpenAsync();
+
+                string sql = @"SELECT plate_type, plate_name 
+                              FROM stock_plate_mapping 
+                              WHERE ts_code = @ts_code 
+                              ORDER BY plate_type, plate_name";
+                using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@ts_code", tsCode);
+
+                var plates = new Dictionary<string, List<string>>();
+                string[] plateTypes = { "industry", "region", "style", "index", "custom", "concept" };
+                foreach (var type in plateTypes)
+                {
+                    plates[type] = [];
+                }
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    string plateType = reader.GetString(0);
+                    string plateName = reader.GetString(1);
+                    if (plates.ContainsKey(plateType))
+                    {
+                        plates[plateType].Add(plateName);
+                    }
+                }
+
+                // 构建显示文本
+                var plateText = new System.Text.StringBuilder("");
+                bool hasPlates = false;
+                foreach (var type in plateTypes)
+                {
+                    if (plates[type].Count > 0)
+                    {
+                        if (hasPlates)
+                            plateText.Append("; ");
+                        if (type == "concept" || type == "index")
+                            plateText.Append($"\n{type}: {string.Join(", ", plates[type])}");
+                        else
+                            plateText.Append($"{type}: {string.Join(", ", plates[type])}");
+                        hasPlates = true;
+                    }
+                }
+
+                labelSelectedPlates.Text = hasPlates ? plateText.ToString() : "";
+            }
+            catch (Exception ex)
+            {
+                labelSelectedPlates.Text = "Selected Plates: Error";
+                MessageBox.Show($"Failed to load plate names: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        #endregion
 
         private void buttonLoadData_Click(object sender, EventArgs e)
         {
@@ -541,16 +614,18 @@ namespace StockDataClient
 
         private async void buttonTestLoad_ClickAsync(object sender, EventArgs e)
         {
-            string tsCode = textBoxTsCode.Text.Trim();
-            if (string.IsNullOrEmpty(tsCode))
+            string code = textBoxTsCode.Text.Trim();
+            if (string.IsNullOrEmpty(code))
             {
                 MessageBox.Show("Please enter a stock code.", "Input Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            string tsCode = code.GetTsCode();
+            await UpdateSelectedPlatesLabel(tsCode); // 新增调用
 
-            lastTsCode = tsCode;
-            await LoadWebPagesForStock(tsCode);
-            await LoadPolarChartForStockAsync(tsCode);
+            lastTsCode = code;
+            await LoadWebPagesForStock(code);
+            await LoadPolarChartForStockAsync(code);
         }
 
         private string BuildConnectionString()
@@ -1281,6 +1356,5 @@ namespace StockDataClient
             }
         }
         #endregion
-
     }
 }
