@@ -9,10 +9,12 @@ using Microsoft.Web.WebView2.WinForms;
 using Npgsql;
 using NpgsqlTypes;
 using SkiaSharp;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Diagnostics.Eventing.Reader;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace StockDataClient
 {
@@ -32,7 +34,8 @@ namespace StockDataClient
         
         private string conceptApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=concept";
         private string industryApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=industry";
-        
+        private Dictionary<string, List<string>> plateMapping;
+
         public Form1()
         {
             InitializeComponent();
@@ -1367,8 +1370,32 @@ namespace StockDataClient
         #endregion
 
         #region THS Hot Plate Code
+
+        private void LoadPlateMappings()
+        {
+            try
+            {
+                string jsonPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "plate_mappings.json");
+                if (File.Exists(jsonPath))
+                {
+                    string json = File.ReadAllText(jsonPath);
+                    plateMapping = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(json);
+                }
+                else
+                {
+                    plateMapping = new Dictionary<string, List<string>>();
+                    MessageBox.Show("plate_mappings.json not found. Using empty mapping.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                plateMapping = new Dictionary<string, List<string>>();
+                MessageBox.Show($"Failed to load plate_mappings.json: {ex.Message}. Using empty mapping.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
         private void InitializeHotPlatesRefresh()
         {
+            LoadPlateMappings(); // Load mappings from JSON
             // Configure hotPlatesDGV columns
             hotPlatesDGV.Columns.Clear();
             hotPlatesDGV.Columns.AddRange(new DataGridViewColumn[]
@@ -1568,7 +1595,7 @@ namespace StockDataClient
 
         private HotPlate ParseHotPlate(JsonElement plate, string type)
         {
-            return new HotPlate
+            var hotPlate = new HotPlate
             {
                 Type = type,
                 Code = plate.TryGetProperty("code", out var code) ? code.GetString() : null,
@@ -1580,11 +1607,21 @@ namespace StockDataClient
                 EtfProductId = plate.TryGetProperty("etf_product_id", out var epi) ? epi.GetString() : null,
                 Rate = plate.TryGetProperty("rate", out var rate) ? rate.GetString() : null,
                 EtfName = plate.TryGetProperty("etf_name", out var en) ? en.GetString() : null,
-                Name = plate.TryGetProperty("name", out var name) ? name.GetString() : null,
+                Name = plate.TryGetProperty("name", out var name) ? name.GetString() : null, // Clean name
                 Tag = plate.TryGetProperty("tag", out var tag) ? tag.GetString() : null,
                 EtfMarketId = plate.TryGetProperty("etf_market_id", out var emi) && emi.ValueKind != JsonValueKind.Null ? emi.GetInt32() : null,
                 Order = plate.TryGetProperty("order", out var order) ? order.GetInt32() : 0
             };
+            return hotPlate;
+        }
+
+        // Name cleaning function: remove parentheses and English abbreviations
+        private string CleanPlateName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name;
+            // Remove content in parentheses, e.g., "(CPO)" or "(×Ö½Ú¸ÅÄî)"
+            name = Regex.Replace(name, @"\(.*?\)", "").Trim();
+            return name;
         }
 
         private void HotPlatesDGV_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
@@ -1623,33 +1660,123 @@ namespace StockDataClient
 
             var row = hotPlatesDGV.Rows[e.RowIndex];
             string type = row.Cells[nameof(HotPlate.Type)].Value?.ToString();
-            string name = row.Cells[nameof(HotPlate.Name)].Value?.ToString();
+            string thsName = row.Cells[nameof(HotPlate.Name)].Value?.ToString();
 
-            if (string.IsNullOrEmpty(type) || string.IsNullOrEmpty(name)) return;
+            if (string.IsNullOrEmpty(type) || string.IsNullOrEmpty(thsName)) return;
 
             ComboBox targetCombo = type == "¸ÅÄî" ? comboConcept : comboIndustry;
+            var tdxNames = targetCombo.Items.Cast<string>().Where(item => item != "All").ToList();
 
-            if (targetCombo.Items.Contains(name))
+            // Step 1: Check manual mapping
+            List<string> mappedNames = null;
+            if (plateMapping.TryGetValue(thsName, out var mappings))
             {
-                // Clear others
-                var combos = new[] { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
-                foreach (var combo in combos)
+                mappedNames = mappings.Where(tdxNames.Contains).ToList(); // Filter valid ones
+            }
+
+            string selectedName = null;
+            if (mappedNames != null && mappedNames.Count > 0)
+            {
+                if (mappedNames.Count == 1)
                 {
-                    if (combo != targetCombo)
+                    selectedName = mappedNames[0];
+                }
+                else
+                {
+                    // Show selection dialog for 1-to-many
+                    using (var form = new Form { Text = "Select Plate", Size = new Size(300, 200) })
                     {
-                        combo.SelectedItem = "All";
+                        var listBox = new ListBox { Dock = DockStyle.Fill, DataSource = mappedNames };
+                        var btnOk = new Button { Text = "OK", Dock = DockStyle.Bottom };
+                        btnOk.Click += (s, ev) => { form.DialogResult = DialogResult.OK; };
+                        form.Controls.Add(listBox);
+                        form.Controls.Add(btnOk);
+                        if (form.ShowDialog() == DialogResult.OK && listBox.SelectedItem != null)
+                        {
+                            selectedName = listBox.SelectedItem.ToString();
+                        }
                     }
                 }
-                conditionsDGV.Rows.Clear();
-
-                // Set and load
-                targetCombo.SelectedItem = name;
-                buttonLoadData.PerformClick();
             }
             else
             {
-                MessageBox.Show($"The plate '{name}' has no mapping in the client.", "No Mapping", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                // Step 2: Exact match
+                if (tdxNames.Contains(thsName))
+                {
+                    selectedName = thsName;
+                }
+                else
+                {
+                    // Step 3: Fuzzy match
+                    selectedName = FindBestMatch(thsName, tdxNames);
+                }
             }
+
+            if (string.IsNullOrEmpty(selectedName))
+            {
+                MessageBox.Show($"The plate '{thsName}' has no mapping in the client.", "No Mapping", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            // Clear others
+            var combos = new[] { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+            foreach (var combo in combos)
+            {
+                if (combo != targetCombo)
+                {
+                    combo.SelectedItem = "All";
+                }
+            }
+            conditionsDGV.Rows.Clear();
+
+            // Set and load
+            targetCombo.SelectedItem = selectedName;
+            buttonLoadData.PerformClick();
+        }
+
+        private int LevenshteinDistance(string s1, string s2)
+        {
+            if (s1.Length < s2.Length)
+                return LevenshteinDistance(s2, s1);
+
+            if (s2.Length == 0)
+                return s1.Length;
+
+            int[] previousRow = Enumerable.Range(0, s2.Length + 1).ToArray();
+            for (int i = 0; i < s1.Length; i++)
+            {
+                int[] currentRow = new int[s2.Length + 1];
+                currentRow[0] = i + 1;
+                for (int j = 0; j < s2.Length; j++)
+                {
+                    int insertions = previousRow[j + 1] + 1;
+                    int deletions = currentRow[j] + 1;
+                    int substitutions = previousRow[j] + (s1[i] != s2[j] ? 1 : 0);
+                    currentRow[j + 1] = Math.Min(Math.Min(insertions, deletions), substitutions);
+                }
+                previousRow = currentRow;
+            }
+            return previousRow[s2.Length];
+        }
+
+        private string FindBestMatch(string thsName, List<string> tdxNames)
+        {
+            string bestMatch = null;
+            double maxSimilarity = 0;
+
+            foreach (var tdxName in tdxNames)
+            {
+                int dist = LevenshteinDistance(thsName, tdxName);
+                double similarity = 1.0 - (double)dist / Math.Max(thsName.Length, tdxName.Length);
+
+                if (similarity > maxSimilarity)
+                {
+                    maxSimilarity = similarity;
+                    bestMatch = tdxName;
+                }
+            }
+
+            return maxSimilarity >= 0.5 ? bestMatch : null; // Threshold 0.5 (50%)
         }
 
         private void HotPlatesDGV_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
