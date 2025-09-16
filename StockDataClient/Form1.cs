@@ -1664,9 +1664,9 @@ namespace StockDataClient
 
             if (string.IsNullOrEmpty(type) || string.IsNullOrEmpty(thsName)) return;
 
-            ComboBox targetCombo = type == "¸ÅÄî" ? comboConcept : comboIndustry;
-            var tdxNames = targetCombo.Items.Cast<string>().Where(item => item != "All").ToList();
 
+            var tdxNames = comboConcept.Items.Cast<string>().Where(item => item != "All").ToList();
+            tdxNames.AddRange(comboIndustry.Items.Cast<string>().Where(item => item != "All"));
             // Step 1: Check manual mapping
             List<string> mappedNames = null;
             if (plateMapping.TryGetValue(thsName, out var mappings))
@@ -1720,6 +1720,8 @@ namespace StockDataClient
 
             // Clear others
             var combos = new[] { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+
+            ComboBox targetCombo = comboConcept.Items.Contains(selectedName) ? comboConcept : comboIndustry;
             foreach (var combo in combos)
             {
                 if (combo != targetCombo)

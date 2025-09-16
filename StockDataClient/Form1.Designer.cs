@@ -356,6 +356,7 @@
             // hotPlatesDGV
             // 
             hotPlatesDGV.AllowUserToAddRows = false;
+            hotPlatesDGV.AllowUserToResizeRows = false;
             hotPlatesDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             hotPlatesDGV.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             hotPlatesDGV.Location = new Point(3, 3);
