@@ -28,7 +28,11 @@ namespace StockDataClient
         private Dictionary<string, Dictionary<string, string>> fieldTypes; // Loaded from database.json
         private List<string> tableNames; // Loaded from database.json
         private PolarChart polarChart;
-
+        private System.Windows.Forms.Timer refreshTimer;
+        
+        private string conceptApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=concept";
+        private string industryApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=industry";
+        
         public Form1()
         {
             InitializeComponent();
@@ -40,6 +44,8 @@ namespace StockDataClient
             InitializeConditionsDGV();
 
             InitializeBackgroundWork();
+
+            InitializeHotPlatesRefresh();
         }
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -184,6 +190,9 @@ namespace StockDataClient
         private void Form1_Resize(object sender, EventArgs e)
         {
             splitContainer.SplitterDistance = dataGridView.Size.Width + 10;
+
+            panelHotPlates.Size = new Size(dataGridView.Width, panelHotPlates.Height);
+            hotPlatesDGV.Size = new Size(dataGridView.Width - 6, hotPlatesDGV.Height);
         }
 
         #region DataGridView code
@@ -1355,6 +1364,315 @@ namespace StockDataClient
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
             }
         }
+        #endregion
+
+        #region THS Hot Plate Code
+        private void InitializeHotPlatesRefresh()
+        {
+            // Configure hotPlatesDGV columns
+            hotPlatesDGV.Columns.Clear();
+            hotPlatesDGV.Columns.AddRange(new DataGridViewColumn[]
+            {
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.Name),
+                    HeaderText = "Plate Name",
+                    Name = nameof(HotPlate.Name),
+                    DisplayIndex = 0,
+                    Width = 150
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.HotRankChg),
+                    HeaderText = "Rank Change",
+                    Name = nameof(HotPlate.HotRankChg),
+                    DisplayIndex = 1,
+                    Width = 80
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.RiseAndFall),
+                    HeaderText = "Rise/Fall",
+                    Name = nameof(HotPlate.RiseAndFall),
+                    DisplayIndex = 2,
+                    Width = 80
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.EtfName),
+                    HeaderText = "ETF Name",
+                    Name = nameof(HotPlate.EtfName),
+                    DisplayIndex = 3,
+                    Width = 120
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.EtfRiseAndFall),
+                    HeaderText = "ETF Rise/Fall",
+                    Name = nameof(HotPlate.EtfRiseAndFall),
+                    DisplayIndex = 4,
+                    Width = 80
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.Rate),
+                    HeaderText = "Popularity",
+                    Name = nameof(HotPlate.Rate),
+                    DisplayIndex = 5,
+                    Width = 100
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.HotTag),
+                    HeaderText = "Hot Tag",
+                    Name = nameof(HotPlate.HotTag),
+                    DisplayIndex = 6,
+                    Width = 120
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.Tag),
+                    HeaderText = "Tag",
+                    Name = nameof(HotPlate.Tag),
+                    DisplayIndex = 7,
+                    Width = 100
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.Order),
+                    HeaderText = "Order",
+                    Name = nameof(HotPlate.Order),
+                    DisplayIndex = 8,
+                    Width = 60
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.Type),
+                    HeaderText = "Type",
+                    Name = nameof(HotPlate.Type),
+                    DisplayIndex = 9,
+                    SortMode = DataGridViewColumnSortMode.Programmatic
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.Code),
+                    HeaderText = "Code",
+                    Name = nameof(HotPlate.Code),
+                    Visible = false
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.MarketId),
+                    HeaderText = "Market ID",
+                    Name = nameof(HotPlate.MarketId),
+                    Visible = false
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.EtfMarketId),
+                    HeaderText = "ETF Market ID",
+                    Name = nameof(HotPlate.EtfMarketId),
+                    Visible = false
+                },
+                new DataGridViewTextBoxColumn
+                {
+                    DataPropertyName = nameof(HotPlate.EtfProductId),
+                    HeaderText = "ETF Product ID",
+                    Name = nameof(HotPlate.EtfProductId),
+                    Visible = false
+                }
+            });
+
+            // Set default sort to Type ascending
+            hotPlatesDGV.Sort(hotPlatesDGV.Columns[nameof(HotPlate.Type)], ListSortDirection.Ascending);
+
+            refreshTimer = new System.Windows.Forms.Timer { Interval = 300000 }; // 5 minutes
+            refreshTimer.Tick += async (s, e) => await RefreshHotPlatesAsync();
+            refreshTimer.Start();
+
+            // Initial load
+            Task.Run(() => RefreshHotPlatesAsync());
+        }
+
+        private async Task RefreshHotPlatesAsync()
+        {
+            try
+            {
+                using var client = new HttpClient();
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+
+                var conceptTask = client.GetStringAsync(conceptApiUrl);
+                var industryTask = client.GetStringAsync(industryApiUrl);
+
+                await Task.WhenAll(conceptTask, industryTask);
+
+                var conceptJson = await conceptTask;
+                var industryJson = await industryTask;
+
+                var hotData = new List<HotPlate>();
+
+                // Parse concept
+                var conceptDoc = JsonDocument.Parse(conceptJson);
+                if (conceptDoc.RootElement.GetProperty("status_code").GetInt32() == 0)
+                {
+                    var plateList = conceptDoc.RootElement.GetProperty("data").GetProperty("plate_list").EnumerateArray();
+                    foreach (var plate in plateList)
+                    {
+                        hotData.Add(ParseHotPlate(plate, "概念"));
+                    }
+                }
+
+                // Parse industry
+                var industryDoc = JsonDocument.Parse(industryJson);
+                if (industryDoc.RootElement.GetProperty("status_code").GetInt32() == 0)
+                {
+                    var plateList = industryDoc.RootElement.GetProperty("data").GetProperty("plate_list").EnumerateArray();
+                    foreach (var plate in plateList)
+                    {
+                        hotData.Add(ParseHotPlate(plate, "行业"));
+                    }
+                }
+
+                // Sort by Type ascending, then Rate descending
+                hotData = hotData/*.OrderBy(h => h.Type)*/.OrderByDescending(h => double.TryParse(h.Rate, out double r) ? r : 0).Take(20*2).ToList();
+
+                // Save to cache
+                File.WriteAllText("hot_plates_cache.json", JsonSerializer.Serialize(hotData));
+
+                // Update DGV on UI thread
+                Invoke(new Action(() =>
+                {
+                    hotPlatesDGV.DataSource = hotData;
+                    hotPlatesDGV.Refresh();
+                }));
+            }
+            catch (Exception ex)
+            {
+                Invoke(new Action(() =>
+                {
+                    if (File.Exists("hot_plates_cache.json"))
+                    {
+                        var cachedJson = File.ReadAllText("hot_plates_cache.json");
+                        var cachedData = JsonSerializer.Deserialize<List<HotPlate>>(cachedJson);
+                        hotPlatesDGV.DataSource = cachedData.OrderBy(h => h.Type).ThenByDescending(h => double.TryParse(h.Rate, out double r) ? r : 0).Take(20).ToList();
+                        hotPlatesDGV.Refresh();
+                        MessageBox.Show($"API failed: {ex.Message}. Loaded cached data.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                    else
+                    {
+                        MessageBox.Show($"Failed to refresh hot plates: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }));
+            }
+        }
+
+        private HotPlate ParseHotPlate(JsonElement plate, string type)
+        {
+            return new HotPlate
+            {
+                Type = type,
+                Code = plate.TryGetProperty("code", out var code) ? code.GetString() : null,
+                RiseAndFall = plate.TryGetProperty("rise_and_fall", out var raf) && raf.ValueKind != JsonValueKind.Null && double.TryParse(raf.GetRawText(), out double rafVal) ? rafVal : null,
+                EtfRiseAndFall = plate.TryGetProperty("etf_rise_and_fall", out var erf) && erf.ValueKind != JsonValueKind.Null && double.TryParse(erf.GetRawText(), out double erfVal) ? erfVal : null,
+                HotRankChg = plate.TryGetProperty("hot_rank_chg", out var hrc) ? hrc.GetInt32() : 0,
+                MarketId = plate.TryGetProperty("market_id", out var mid) ? mid.GetInt32() : 0,
+                HotTag = plate.TryGetProperty("hot_tag", out var ht) ? ht.GetString() : null,
+                EtfProductId = plate.TryGetProperty("etf_product_id", out var epi) ? epi.GetString() : null,
+                Rate = plate.TryGetProperty("rate", out var rate) ? rate.GetString() : null,
+                EtfName = plate.TryGetProperty("etf_name", out var en) ? en.GetString() : null,
+                Name = plate.TryGetProperty("name", out var name) ? name.GetString() : null,
+                Tag = plate.TryGetProperty("tag", out var tag) ? tag.GetString() : null,
+                EtfMarketId = plate.TryGetProperty("etf_market_id", out var emi) && emi.ValueKind != JsonValueKind.Null ? emi.GetInt32() : null,
+                Order = plate.TryGetProperty("order", out var order) ? order.GetInt32() : 0
+            };
+        }
+
+        private void HotPlatesDGV_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            var columnName = hotPlatesDGV.Columns[e.ColumnIndex].Name;
+            var value = e.Value;
+
+            if (columnName == nameof(HotPlate.HotRankChg) && value != null)
+            {
+                int rankChg = (int)value;
+                e.Value = rankChg == 0 ? "-" : (rankChg > 0 ? $"+{rankChg}" : rankChg.ToString());
+                e.FormattingApplied = true;
+            }
+            else if (columnName == nameof(HotPlate.RiseAndFall) && value != null)
+            {
+                e.Value = $"{value:F2}%";
+                e.FormattingApplied = true;
+            }
+            else if (columnName == nameof(HotPlate.EtfRiseAndFall) && value != null)
+            {
+                e.Value = $"{value:F2}%";
+                e.FormattingApplied = true;
+            }
+            else if (columnName == nameof(HotPlate.Rate) && value != null && double.TryParse(value.ToString(), out double rate))
+            {
+                e.Value = $"{(rate / 10000):F2}万热度";
+                e.FormattingApplied = true;
+            }
+        }
+
+        private void HotPlatesDGV_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            var row = hotPlatesDGV.Rows[e.RowIndex];
+            string type = row.Cells[nameof(HotPlate.Type)].Value?.ToString();
+            string name = row.Cells[nameof(HotPlate.Name)].Value?.ToString();
+
+            if (string.IsNullOrEmpty(type) || string.IsNullOrEmpty(name)) return;
+
+            ComboBox targetCombo = type == "概念" ? comboConcept : comboIndustry;
+
+            if (targetCombo.Items.Contains(name))
+            {
+                // Clear others
+                var combos = new[] { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+                foreach (var combo in combos)
+                {
+                    if (combo != targetCombo)
+                    {
+                        combo.SelectedItem = "All";
+                    }
+                }
+                conditionsDGV.Rows.Clear();
+
+                // Set and load
+                targetCombo.SelectedItem = name;
+                buttonLoadData.PerformClick();
+            }
+            else
+            {
+                MessageBox.Show($"The plate '{name}' has no mapping in the client.", "No Mapping", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void HotPlatesDGV_RowPrePaint(object sender, DataGridViewRowPrePaintEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            var row = hotPlatesDGV.Rows[e.RowIndex];
+            string type = row.Cells[nameof(HotPlate.Type)].Value?.ToString();
+            if (type == "概念")
+            {
+                row.DefaultCellStyle.BackColor = Color.LightBlue;
+            }
+            else if (type == "行业")
+            {
+                row.DefaultCellStyle.BackColor = Color.LightGreen;
+            }
+        }
+
+        private void buttonRefreshHotPlates_Click(object sender, EventArgs e)
+        {
+            Task.Run(() => RefreshHotPlatesAsync());
+        }
+
         #endregion
     }
 }

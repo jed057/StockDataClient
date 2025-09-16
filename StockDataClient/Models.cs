@@ -43,4 +43,22 @@
         public string Name { get; set; } = "";
         public string Type { get; set; } = "";
     }
+
+    public class HotPlate
+    {
+        public string Type { get; set; }
+        public string Code { get; set; }
+        public double? RiseAndFall { get; set; }
+        public double? EtfRiseAndFall { get; set; }
+        public int HotRankChg { get; set; }
+        public int MarketId { get; set; }
+        public string HotTag { get; set; }
+        public string EtfProductId { get; set; }
+        public string Rate { get; set; }
+        public string EtfName { get; set; }
+        public string Name { get; set; }
+        public string Tag { get; set; }
+        public int? EtfMarketId { get; set; }
+        public int Order { get; set; }
+    }
 }
