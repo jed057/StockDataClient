@@ -934,7 +934,7 @@ namespace StockDataClient
                 dataGridView.DataSource = dt;
                 if (dt.Rows.Count > 0)
                 {
-                    MessageBox.Show($"Query successful, returned {dt.Rows.Count} rows.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    //MessageBox.Show($"Query successful, returned {dt.Rows.Count} rows.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
