@@ -40,6 +40,9 @@ namespace StockDataClient
         private string industryApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=industry";
         private Dictionary<string, List<string>> plateMapping;
 
+        private List<string> cacheCodes; // For loading cached stocks
+        private const string CacheFilePath = "cached_stocks.json";
+
         public Form1()
         {
             InitializeComponent();
@@ -323,6 +326,39 @@ namespace StockDataClient
             catch (Exception ex)
             {
                 MessageBox.Show($"Connection failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+            // 尝试加载缓存的股票列表
+            if (File.Exists(CacheFilePath))
+            {
+                try
+                {
+                    string json = File.ReadAllText(CacheFilePath);
+                    List<string> cached = JsonSerializer.Deserialize<List<string>>(json);
+                    if (cached != null && cached.Count > 0)
+                    {
+                        DialogResult result = MessageBox.Show("是否重新加载缓存的股票？", "提示", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (result == DialogResult.Yes)
+                        {
+                            // 清空条件和板块选择
+                            conditionsDGV.Rows.Clear();
+                            ComboBox[] plateCombos = { comboIndustry, comboConcept, comboStyle, comboIndex, comboRegion, comboCustom };
+                            foreach (var combo in plateCombos)
+                            {
+                                combo.SelectedIndex = 0; // "All"
+                            }
+
+                            // 设置缓存代码并启动背景工作
+                            cacheCodes = cached;
+                            connectionString = BuildConnectionString();
+                            backgroundWorker.RunWorkerAsync();
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"加载缓存失败: {ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
         }
 
@@ -795,38 +831,47 @@ namespace StockDataClient
             try
             {
                 string select = @"SELECT 
-            t1.ts_code, 
-            t2.name,
-            t1.trade_date,
-            t1.glue6_pct,
-            t1.turnover_per_volatility_90, 
-            t1.ma250, 
-            t2.limit_up_days, 
-            t3.pe_ttm,
-            t2.industry_detail,
-            t3.total_mv,
-            t2.listed_days,
-            t1.poc,
-            t1.vwap,
-            t4.close,
-            t5.add_count,
-            t5.minus_count";
+    t1.ts_code, 
+    t2.name,
+    t1.trade_date,
+    t1.glue6_pct,
+    t1.turnover_per_volatility_90, 
+    t1.ma250, 
+    t2.limit_up_days, 
+    t3.pe_ttm,
+    t2.industry_detail,
+    t3.total_mv,
+    t2.listed_days,
+    t1.poc,
+    t1.vwap,
+    t4.close,
+    COALESCE(t5.add_count, 0) AS add_count, 
+    COALESCE(t5.minus_count, 0) AS minus_count";
 
                 string fromJoin = @" FROM daily_key_tech_factors t1
-            INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code
-            INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code
-            INNER JOIN daily_hfq_kline_data t4 ON t1.ts_code = t4.ts_code
-            INNER JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code";
+    INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code AND t2.trade_date = t1.trade_date
+    INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code AND t3.trade_date = t1.trade_date
+    INNER JOIN daily_hfq_kline_data t4 ON t1.ts_code = t4.ts_code AND t4.trade_date = t1.trade_date
+    LEFT JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code AND t5.trade_date = t1.trade_date";
 
                 string where = @" WHERE t1.trade_date BETWEEN @start_date AND @end_date
-            AND t3.trade_date = t1.trade_date AND t2.trade_date = t1.trade_date AND t4.trade_date = t1.trade_date AND t5.trade_date = t1.trade_date
-            AND t2.name NOT LIKE '%ST%' AND t1.ma250 IS NOT NULL AND t1.ma250::TEXT != 'NaN'";
+    AND t2.name NOT LIKE '%ST%' 
+    AND t1.ma250 IS NOT NULL 
+    AND t1.ma250::TEXT != 'NaN'";
 
                 var parameters = new List<NpgsqlParameter>
         {
             new NpgsqlParameter("@start_date", NpgsqlDbType.Date) { Value = dateTimePickerStart.Value.Date },
             new NpgsqlParameter("@end_date", NpgsqlDbType.Date) { Value = dateTimePickerEnd.Value.Date }
         };
+
+                // 如果是加载缓存模式，添加 ts_code 过滤
+                if (cacheCodes != null && cacheCodes.Count > 0)
+                {
+                    where += " AND t1.ts_code = ANY(@codes)";
+                    parameters.Add(new NpgsqlParameter("@codes", NpgsqlDbType.Array | NpgsqlDbType.Varchar) { Value = cacheCodes.ToArray() });
+                    cacheCodes = null; // 重置
+                }
 
                 // 根据板块ComboBox动态添加JOIN（交集过滤，单选）
                 string[] plateTypes = { "industry", "concept", "style", "index", "region", "custom" };
@@ -1076,10 +1121,34 @@ namespace StockDataClient
                 {
                     MessageBox.Show("Query successful, but no data returned. The table may be empty or conditions are too strict.", "No Data", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
+                // 缓存当前 ts_code 列表
+                //CacheTsCodes(dt);
             }
             else if (e.Result is Exception ex)
             {
                 MessageBox.Show($"Query failed: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void CacheTsCodes(DataTable dt)
+        {
+            
+            try
+            {
+                List<string> codes = dt.Rows.Cast<DataRow>()
+                    .Select(r => r["ts_code"]?.ToString())
+                    .Where(code => !string.IsNullOrEmpty(code))
+                    .Distinct()
+                    .ToList();
+                if (codes.Count > 0)
+                {
+                    string json = JsonSerializer.Serialize(codes, new JsonSerializerOptions { WriteIndented = true });
+                    File.WriteAllText(CacheFilePath, json);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"缓存股票列表失败: {ex.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -1135,8 +1204,8 @@ namespace StockDataClient
                                 t1.poc, 
                                 t1.vwap, 
                                 t4.close, 
-                                t5.add_count, 
-                                t5.minus_count,
+                                COALESCE(t5.add_count, 0) AS add_count, 
+                                COALESCE(t5.minus_count, 0) AS minus_count,
                                 t1.volatility_90, 
                                 t4.vol, 
                                 t1.volume_30, 
@@ -1146,7 +1215,7 @@ namespace StockDataClient
                             INNER JOIN daily_finances t2 ON t1.ts_code = t2.ts_code AND t1.trade_date = t2.trade_date
                             INNER JOIN daily_fundamentals t3 ON t1.ts_code = t3.ts_code AND t1.trade_date = t3.trade_date
                             INNER JOIN daily_hfq_kline_data t4 ON t1.ts_code = t4.ts_code AND t1.trade_date = t4.trade_date
-                            INNER JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code AND t1.trade_date = t5.trade_date
+                            LEFT JOIN daily_foreign_holdings t5 ON t1.ts_code = t5.ts_code AND t1.trade_date = t5.trade_date
                             WHERE t1.ts_code = @ts_code AND t1.trade_date = @trade_date;";
 
                 using var conn = new NpgsqlConnection(connectionString);
@@ -1285,6 +1354,8 @@ namespace StockDataClient
 
                         // 刷新 DataGridView 以显示更新
                         dataGridView.Refresh();
+
+                        CacheTsCodes(dt);
                     }
                     ;//));
 
@@ -1942,5 +2013,5 @@ namespace StockDataClient
         #endregion
     }
 
-    
+
 }
