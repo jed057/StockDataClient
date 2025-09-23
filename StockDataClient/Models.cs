@@ -61,4 +61,43 @@
         public int? EtfMarketId { get; set; }
         public int Order { get; set; }
     }
+
+    // 用于反序列化 API 返回的 JSON 数据模型
+    public class IndexFlashData
+    {
+        public ZdtData zdt_data { get; set; }
+        public ZdfbData zdfb_data { get; set; }
+        public JrbxData jrbx_data { get; set; }
+        public double dppj_data { get; set; }
+    }
+
+    public class ZdtData
+    {
+        public List<string> zd_time { get; set; }
+        public List<int> ztzs { get; set; }
+        public List<int> dtzs { get; set; }
+        public List<int> five { get; set; }
+        public LastZdt last_zdt { get; set; }
+    }
+
+    public class LastZdt
+    {
+        public int ztzs { get; set; }
+        public int dtzs { get; set; }
+    }
+
+    public class ZdfbData
+    {
+        public List<int> zdfb { get; set; }
+        public int znum { get; set; }
+        public int dnum { get; set; }
+    }
+
+    public class JrbxData
+    {
+        public List<string> time { get; set; }
+        public List<double> data { get; set; }
+        public List<double> zdf { get; set; }
+        public double last_zdf { get; set; }
+    }
 }

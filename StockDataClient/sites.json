@@ -1,24 +1,44 @@
 {
   "Sites": [
     {
-      "Name": "TradingView",
+      "Name": "TV",
       "UrlTemplate": "https://cn.tradingview.com/chart/VSnIcA0a/?symbol={0}"
     },
-    {
-      "Name": "TDX",
-      "UrlTemplate": "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0"
-    },
-    {
-      "Name": "THS F10",
+	{
+      "Name": "ThsF10",
       "UrlTemplate": "https://basic.10jqka.com.cn/{0}/"
     },
     {
-      "Name": "WenCai",
+      "Name": "TdxSaoLei",
+      "UrlTemplate": "http://page3.tdx.com.cn:7615/site/pcwebcall_static/bxb/bxb.html?code={0}&color=0"
+    },
+    {
+      "Name": "ThsSaoLei",
+      "UrlTemplate": "https://bowerbird.10jqka.com.cn/thslc/editor/view/433f6d9Ac0?code={0}"
+    },
+    {
+      "Name": "iWenCaiSaoLei",
+      "UrlTemplate": "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7"
+    },
+	{
+      "Name": "iWenCai",
       "UrlTemplate": "https://www.iwencai.com/unifiedwap/result?typed=1&preParams=&ts=1&f=1&qs=f10stock_query&selfsectsn=&querytype=&searchfilter=&tid=stockpick&w={0}"
     },
     {
-      "Name": "SaoLei",
-      "UrlTemplate": "https://search.10jqka.com.cn/chat/?question={0}%E4%B8%AA%E8%82%A1%E6%89%AB%E9%9B%B7"
+      "Name": "ThsSheQu",
+      "UrlTemplate": "https://t.10jqka.com.cn/pc/newgroup/stock/{0}"
+    },
+    {
+      "Name": "EmGuBa",
+      "UrlTemplate": "https://guba.eastmoney.com/list,{0}.html"
+    },
+    {
+      "Name": "ThsHot",
+      "UrlTemplate": "https://ms.10jqka.com.cn/thsHotDetail/?code={0}"
+    },
+    {
+      "Name": "EmHot",
+      "UrlTemplate": "https://vipmoney.eastmoney.com/collect/stockranking/pages/ranking9_3/stock.html?code={0}&market={1}"
     }
   ]
 }

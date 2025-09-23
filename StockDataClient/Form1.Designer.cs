@@ -42,6 +42,7 @@
             textBoxHost = new TextBox();
             splitContainer = new SplitContainer();
             panelHotPlates = new Panel();
+            labelDppj = new Label();
             hotPlatesDGV = new DataGridView();
             buttonRefreshHotPlates = new Button();
             groupBoxPlates = new GroupBox();
@@ -346,6 +347,7 @@
             // 
             // panelHotPlates
             // 
+            panelHotPlates.Controls.Add(labelDppj);
             panelHotPlates.Controls.Add(hotPlatesDGV);
             panelHotPlates.Controls.Add(buttonRefreshHotPlates);
             panelHotPlates.Location = new Point(10, 63);
@@ -353,18 +355,26 @@
             panelHotPlates.Size = new Size(892, 200);
             panelHotPlates.TabIndex = 13;
             // 
+            // labelDppj
+            // 
+            labelDppj.AutoSize = true;
+            labelDppj.Location = new Point(3, 3);
+            labelDppj.Name = "labelDppj";
+            labelDppj.Size = new Size(0, 17);
+            labelDppj.TabIndex = 2;
+            // 
             // hotPlatesDGV
             // 
             hotPlatesDGV.AllowUserToAddRows = false;
             hotPlatesDGV.AllowUserToResizeRows = false;
             hotPlatesDGV.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             hotPlatesDGV.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            hotPlatesDGV.Location = new Point(3, 3);
+            hotPlatesDGV.Location = new Point(3, 32);
             hotPlatesDGV.Name = "hotPlatesDGV";
             hotPlatesDGV.ReadOnly = true;
             hotPlatesDGV.RowHeadersVisible = false;
             hotPlatesDGV.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            hotPlatesDGV.Size = new Size(886, 160);
+            hotPlatesDGV.Size = new Size(886, 165);
             hotPlatesDGV.TabIndex = 0;
             hotPlatesDGV.CellClick += HotPlatesDGV_CellClick;
             hotPlatesDGV.CellFormatting += HotPlatesDGV_CellFormatting;
@@ -372,7 +382,7 @@
             // 
             // buttonRefreshHotPlates
             // 
-            buttonRefreshHotPlates.Location = new Point(790, 166);
+            buttonRefreshHotPlates.Location = new Point(790, 3);
             buttonRefreshHotPlates.Name = "buttonRefreshHotPlates";
             buttonRefreshHotPlates.Size = new Size(96, 26);
             buttonRefreshHotPlates.TabIndex = 1;
@@ -512,6 +522,7 @@
             ((System.ComponentModel.ISupportInitialize)splitContainer).EndInit();
             splitContainer.ResumeLayout(false);
             panelHotPlates.ResumeLayout(false);
+            panelHotPlates.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)hotPlatesDGV).EndInit();
             groupBoxPlates.ResumeLayout(false);
             panelTempInput.ResumeLayout(false);
@@ -558,6 +569,7 @@
         private ComboBox comboCustom;
         private Label labelSelectedPlates;
         private Panel panelHotPlates;
+        private Label labelDppj;
         private DataGridView hotPlatesDGV;
         private Button buttonRefreshHotPlates;
     }

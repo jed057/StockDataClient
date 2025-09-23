@@ -13,6 +13,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Diagnostics.Eventing.Reader;
+using System.IO.Compression;
+using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -31,7 +34,8 @@ namespace StockDataClient
         private List<string> tableNames; // Loaded from database.json
         private PolarChart polarChart;
         private System.Windows.Forms.Timer refreshTimer;
-        
+        private System.Windows.Forms.Timer dppjTimer;
+
         private string conceptApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=concept";
         private string industryApiUrl = "https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/plate?type=industry";
         private Dictionary<string, List<string>> plateMapping;
@@ -49,6 +53,138 @@ namespace StockDataClient
             InitializeBackgroundWork();
 
             InitializeHotPlatesRefresh();
+
+            InitializeDppjRefresh();
+        }
+
+        private void InitializeDppjRefresh()
+        {
+            labelDppj.Text = "大盘评分: 加载中...";
+            dppjTimer = new System.Windows.Forms.Timer { Interval = 60000 }; // 每分钟
+            dppjTimer.Tick += async (s, e) => await UpdateDppjAsync();
+            dppjTimer.Start();
+
+            // 初始加载
+            Task.Run(() => UpdateDppjAsync());
+        }
+
+        private async Task UpdateDppjAsync()
+        {
+            try
+            {
+                using var client = new HttpClient();
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36");
+                client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip, deflate, br, zstd");
+                client.DefaultRequestHeaders.Add("Accept-Language", "zh-CN,zh;q=0.9");
+                client.DefaultRequestHeaders.Add("Referer", "https://data.hexin.cn/");
+
+                using var response = await client.GetAsync("https://data.hexin.cn/market/rsi/");
+                response.EnsureSuccessStatusCode();
+
+                // 解压缩响应
+                string html;
+                using (var stream = await response.Content.ReadAsStreamAsync())
+                {
+                    if (response.Content.Headers.ContentEncoding.Any(x => x.ToLower() == "gzip"))
+                    {
+                        using var gzipStream = new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress);
+                        using var reader = new StreamReader(gzipStream, Encoding.UTF8);
+                        html = await reader.ReadToEndAsync();
+                    }
+                    else
+                    {
+                        using var reader = new StreamReader(stream, Encoding.UTF8);
+                        html = await reader.ReadToEndAsync();
+                    }
+                }
+
+                // 改进正则表达式，精确匹配 pmfx_pf 的 JSON 对象
+                var match = Regex.Match(html, @"var pmfx_pf\s*=\s*(\{[\s\S]*?\})\s*(?:;|$)", RegexOptions.Singleline);
+                if (match.Success)
+                {
+                    string jsonStr = match.Groups[1].Value.Split('\n').First().TrimEnd(';'); // 移除末尾分号
+                    try
+                    {
+                        var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonStr);
+                        if (dict.TryGetValue("zhpf", out string value))
+                        {
+                            double zhpf = double.Parse(value);
+                            File.WriteAllText("zhpf_cache.json", jsonStr); // 保存缓存
+                            Invoke(new Action(() =>
+                            {
+                                labelDppj.Text = $"综合强度: {zhpf}";
+                            }));
+                            return;
+                        }
+                        throw new Exception("未找到 zhpf 值");
+                    }
+                    catch (JsonException jsonEx)
+                    {
+                        throw new Exception($"JSON 解析失败: {jsonEx.Message}");
+                    }
+                }
+                throw new Exception("未找到 pmfx_pf 数据");
+            }
+            catch (Exception ex)
+            {
+                Invoke(new Action(() =>
+                {
+                    if (File.Exists("zhpf_cache.json"))
+                    {
+                        try
+                        {
+                            var cachedJson = File.ReadAllText("zhpf_cache.json");
+                            var cachedDict = JsonSerializer.Deserialize<Dictionary<string, string>>(cachedJson);
+                            double cachedZhpf = double.Parse(cachedDict["zhpf"]);
+                            labelDppj.Text = $"综合强度: {cachedZhpf} (缓存)";
+                            MessageBox.Show($"请求失败: {ex.Message}。已加载缓存数据。", "警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        }
+                        catch (Exception cacheEx)
+                        {
+                            labelDppj.Text = "综合强度: 错误 - 缓存无效";
+                            MessageBox.Show($"请求失败: {ex.Message}。缓存解析失败: {cacheEx.Message}", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                    }
+                    else
+                    {
+                        labelDppj.Text = "综合强度: 错误 - 无缓存";
+                        MessageBox.Show($"请求失败: {ex.Message}。无缓存数据可用。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }));
+            }
+        }
+
+        private async Task<string> GetSessionCookieAsync()
+        {
+            try
+            {
+                var handler = new HttpClientHandler
+                {
+                    UseCookies = true,
+                    CookieContainer = new CookieContainer()
+                };
+                using var client = new HttpClient(handler);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36");
+                client.DefaultRequestHeaders.Add("Accept", "*/*");
+                client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip, deflate, br, zstd");
+                client.DefaultRequestHeaders.Add("Accept-Language", "zh-CN,zh;q=0.9");
+                client.DefaultRequestHeaders.Add("Referer", "https://q.10jqka.com.cn/");
+
+                // 尝试访问主页或登录页面
+                var response = await client.GetAsync("https://q.10jqka.com.cn/");
+                response.EnsureSuccessStatusCode();
+
+                // 获取 CookieContainer 中的所有 Cookie
+                var cookies = handler.CookieContainer.GetCookies(new Uri("https://q.10jqka.com.cn")).Cast<Cookie>();
+                var cookieString = string.Join("; ", cookies.Select(c => $"{c.Name}={c.Value}"));
+                Console.WriteLine($"获取到的 Cookie: {cookieString}");
+                return cookieString;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"获取 Cookie 失败: {ex.Message}");
+                return string.Empty; // 返回空字符串，避免抛出异常
+            }
         }
 
         private async void Form1_Load(object sender, EventArgs e)
@@ -960,7 +1096,8 @@ namespace StockDataClient
                 string siteKey = selectedTab.Text;
                 if (siteTemplates.TryGetValue(siteKey, out string? template))
                 {
-                    string url = siteKey == "TradingView" ? string.Format(template, lastTsCode.GetTradingViewCode()) : string.Format(template, lastTsCode);
+                    string url = template.Contains("tradingview") ? string.Format(template, lastTsCode.GetTradingViewCode()) : template.Contains("ranking9_3") ? string.Format(template, lastTsCode, lastTsCode.GetEmMarket()) : string.Format(template, lastTsCode);
+
                     await LoadWebView(webView, url);
                 }
             }
@@ -1314,7 +1451,7 @@ namespace StockDataClient
                     {
                         MessageBox.Show($"Stock code {tsCode} is not a valid code for TradingView.", "Invalid Code", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
-                    string url = siteKey == "TradingView" ? string.Format(template, code) : string.Format(template, tsCode);
+                    string url = template.Contains("tradingview") ? string.Format(template, code) : template.Contains("ranking9_3") ? string.Format(template, tsCode, tsCode.GetEmMarket()) : string.Format(template, tsCode);
                     await LoadWebView(webView, url);
                 }
             }
@@ -1561,7 +1698,7 @@ namespace StockDataClient
                 }
 
                 // Sort by Type ascending, then Rate descending
-                hotData = hotData/*.OrderBy(h => h.Type)*/.OrderByDescending(h => double.TryParse(h.Rate, out double r) ? r : 0).Take(20*2).ToList();
+                hotData = hotData/*.OrderBy(h => h.Type)*/.OrderByDescending(h => double.TryParse(h.Rate, out double r) ? r : 0).Take(20 * 2).ToList();
 
                 // Save to cache
                 File.WriteAllText("hot_plates_cache.json", JsonSerializer.Serialize(hotData));
@@ -1804,4 +1941,6 @@ namespace StockDataClient
 
         #endregion
     }
+
+    
 }

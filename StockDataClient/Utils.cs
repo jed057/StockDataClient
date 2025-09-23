@@ -41,7 +41,22 @@ namespace StockDataClient
                 _ => "unknown",
             };
         }
+        public static string GetEmMarket(this string code)
+        {
+            if (string.IsNullOrEmpty(code) || code.Length != 6 || !IsAllDigits(code))
+            {
+                return "unknown";
+            }
 
+            char first = code[0];
+            return first switch
+            {
+                '0' or '3' => $"0",// 深圳证券交易所
+                '6' => $"1",// 上海证券交易所
+                '4' or '8' or '9' => "2",// 北交所，但tradingview暂不支持
+                _ => "unknown",
+            };
+        }
         private static bool IsAllDigits(string code)
         {
             foreach (char c in code)
